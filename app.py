@@ -125,7 +125,16 @@ if st.button("🔎 Analyze Message", use_container_width=True):
             )
 
         else:
-            st.success("No listed warning signs detected.")
+            st.success("✅ LOW RISK - No listed warning signs detected.")
+
+            st.write("Risk Score: 0/100")
+
+            st.info(
+                "No suspicious keywords were found. "
+                "However, this does not guarantee the job is genuine. "
+                "Always verify the company independently."
+            )
+            
 
             st.info(
                 "This does not prove the opportunity is genuine. "
