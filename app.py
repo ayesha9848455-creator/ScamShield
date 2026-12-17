@@ -2,376 +2,662 @@ import streamlit as st
 import re
 from datetime import datetime
 
+# ==========================================
+# PAGE CONFIGURATION
+# ==========================================
+
 st.set_page_config(
     page_title="ScamShield | Job Safety",
     page_icon="🛡️",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="expanded"
 )
 
-# ---------------- DESIGN ----------------
+# ==========================================
+# CUSTOM DESIGN
+# ==========================================
 
 st.markdown("""
 <style>
+
 .stApp {
-    background: #f4f7fc;
+    background-color: #f3f6fb;
 }
+
 .block-container {
+    max-width: 1200px;
     padding-top: 2rem;
-    max-width: 1100px;
+    padding-bottom: 2rem;
 }
+
 .hero {
-    background: linear-gradient(120deg,#102448,#1765a5);
-    padding: 32px;
+    background: linear-gradient(120deg, #101f3c, #1765a5);
+    padding: 35px;
     border-radius: 18px;
     color: white;
-    margin-bottom: 22px;
+    margin-bottom: 25px;
 }
+
 .hero h1 {
     color: white;
     font-size: 42px;
-    margin-bottom: 5px;
+    font-weight: 800;
 }
+
 .hero p {
     color: #dcecff;
-    font-size: 17px;
+    font-size: 16px;
 }
-.small-note {
+
+div[data-testid="stMetric"] {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+}
+
+div.stButton > button {
+    border-radius: 9px;
+    font-weight: 600;
+    min-height: 42px;
+}
+
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background-color: white;
+    border-radius: 12px;
+}
+
+.footer {
+    text-align: center;
+    color: #64748b;
+    padding: 20px;
+    font-size: 14px;
+}
+
+.small-text {
     color: #64748b;
     font-size: 13px;
 }
+
 </style>
 """, unsafe_allow_html=True)
 
-# ---------------- HEADER ----------------
+
+# ==========================================
+# HEADER
+# ==========================================
 
 st.markdown("""
 <div class="hero">
-    <h1>🛡️ ScamShield</h1>
-    <p>Smart Job & Internship Safety Platform</p>
-    <p>Identify suspicious recruitment messages
-    before sharing money or personal information.</p>
+
+<h1>🛡️ ScamShield</h1>
+
+<p><b>Smart Job & Internship Safety Platform</b></p>
+
+<p>
+Identify suspicious recruitment messages before
+sharing money or personal information.
+</p>
+
 </div>
 """, unsafe_allow_html=True)
 
-# ---------------- SCAM DATABASE ----------------
+
+# ==========================================
+# SCAM DETECTION DATABASE
+# ==========================================
 
 signals = {
-    "registration fee": ("Upfront registration payment", 25),
-    "processing fee": ("Recruitment processing payment", 25),
-    "security deposit": ("Security deposit request", 25),
-    "refundable deposit": ("Deposit requested for recruitment", 25),
-    "training fee": ("Paid training requirement", 20),
-    "pay to apply": ("Payment required to apply", 25),
-    "urgent payment": ("Urgent payment pressure", 25),
-    "guaranteed job": ("Guaranteed job promise", 20),
-    "no interview": ("No interview recruitment claim", 20),
-    "without interview": ("Selection without interview", 20),
-    "offer letter immediately": ("Immediate offer promise", 15),
-    "share your otp": ("OTP sharing request", 25),
-    "send otp": ("OTP sharing request", 25),
-    "share your password": ("Password sharing request", 25),
-    "personal bank account": ("Personal bank account request", 20),
-    "limited time offer": ("Artificial time pressure", 10),
-    "earn money instantly": ("Unrealistic earning promise", 15),
-    "whatsapp only": ("Recruitment through WhatsApp only", 10),
-    "pay now": ("Immediate payment pressure", 25),
-    "bank details": ("Bank details requested", 15),
-    "registration charges": ("Registration payment request", 25),
-    "joining fee": ("Joining payment request", 25),
-    "act immediately": ("Urgent action pressure", 10)
+
+    "registration fee": ("Registration Fee Request", 25),
+    "registration charges": ("Registration Charges", 25),
+    "processing fee": ("Processing Fee Request", 25),
+    "security deposit": ("Security Deposit Request", 25),
+    "refundable deposit": ("Refundable Deposit Request", 25),
+    "training fee": ("Training Fee Request", 20),
+    "pay to apply": ("Payment Required to Apply", 25),
+    "urgent payment": ("Urgent Payment Pressure", 25),
+    "guaranteed job": ("Guaranteed Job Promise", 20),
+    "no interview": ("No Interview Recruitment", 20),
+    "without interview": ("Selection Without Interview", 20),
+    "offer letter immediately": ("Immediate Offer Letter Promise", 15),
+    "share your otp": ("OTP Sharing Request", 25),
+    "send otp": ("OTP Sharing Request", 25),
+    "share your password": ("Password Sharing Request", 25),
+    "bank details": ("Bank Details Request", 15),
+    "personal bank account": ("Personal Bank Account Request", 20),
+    "limited time offer": ("Artificial Time Pressure", 10),
+    "earn money instantly": ("Unrealistic Earning Promise", 15),
+    "whatsapp only": ("WhatsApp-Only Recruitment", 10),
+    "pay now": ("Immediate Payment Pressure", 25),
+    "joining fee": ("Joining Fee Request", 25),
+    "act immediately": ("Urgent Action Pressure", 10),
+    "job guaranteed": ("Guaranteed Job Promise", 20),
+    "pay registration": ("Registration Payment Request", 25),
+    "account password": ("Password Request", 25),
+    "credit card details": ("Card Details Request", 25),
+    "selected without interview": ("Suspicious Selection Promise", 20),
+    "send money": ("Money Transfer Request", 25),
+    "instant selection": ("Instant Selection Promise", 15)
+
 }
 
-# ---------------- SAMPLE MESSAGES ----------------
+
+# ==========================================
+# SAMPLE MESSAGES
+# ==========================================
 
 samples = {
-    "Suspicious internship": (
-        "Congratulations! You are selected for an internship. "
-        "Pay a registration fee and processing fee immediately. "
-        "No interview required."
-    ),
-    "WhatsApp recruitment": (
-        "Urgent! Guaranteed job available. "
-        "Pay now to receive your offer letter immediately. "
-        "WhatsApp only."
-    ),
-    "Normal internship invitation": (
-        "ABC Technologies invites candidates to apply for a "
-        "Software Developer internship. Submit your resume "
-        "through the official company careers portal. "
-        "Shortlisted candidates will attend an interview. "
-        "No application fee is required."
-    )
+
+    "🔴 Suspicious Internship": """
+    Congratulations! You are selected for an internship.
+    Pay a registration fee of 2999 immediately.
+    No interview required.
+    Pay now to guarantee your job.
+    """,
+
+    "🔴 Fake Job Offer": """
+    Guaranteed job available.
+    Pay a processing fee immediately.
+    Your offer letter will be provided instantly.
+    No interview required.
+    """,
+
+    "🟠 WhatsApp Recruitment": """
+    Urgent! Limited time offer.
+    Contact us through WhatsApp only.
+    Pay registration charges to confirm your position.
+    """,
+
+    "🟢 Normal Internship": """
+    ABC Technologies invites candidates to apply for
+    a Software Developer internship.
+
+    Submit your resume through the official company
+    careers portal. Shortlisted candidates will attend
+    an interview. No application fee is required.
+    """
 }
 
-# ---------------- SIDEBAR ----------------
+
+# ==========================================
+# SIDEBAR
+# ==========================================
 
 with st.sidebar:
-    st.title("🛡️ ScamShield")
-    st.caption("Job Safety Dashboard")
+
+    st.markdown("# 🛡️ ScamShield")
+
+    st.caption("JOB SAFETY DASHBOARD")
+
     st.divider()
+
     st.markdown("### Navigation")
-    st.markdown("""
-    - 🔍 Message Analyzer
-    - 📊 Risk Assessment
-    - 💡 Safety Tips
-    - ℹ️ About ScamShield
-    """)
-    st.divider()
-    st.caption("Student Mini Project | Version 3.0")
 
-# ---------------- TABS ----------------
-
-tab1, tab2, tab3 = st.tabs([
-    "🔍 Analyze Message",
-    "💡 Safety Tips",
-    "ℹ️ About"
-])
-
-with tab1:
-
-    st.subheader("Job & Internship Checker")
-    st.write(
-        "Paste a recruitment message below to check "
-        "for common scam warning signs."
+    page = st.radio(
+        "Choose Section",
+        [
+            "🔍 Message Analyzer",
+            "💡 Safety Tips",
+            "ℹ️ About ScamShield"
+        ],
+        label_visibility="collapsed"
     )
+
+    st.divider()
+
+    st.markdown("### Project Information")
+
+    st.write("🎓 Student Mini Project")
+
+    st.write("🐍 Python")
+
+    st.write("⚡ Streamlit")
+
+    st.write("🔎 Rule-Based Detection")
+
+    st.divider()
+
+    st.caption("ScamShield Version 4.0")
+
+
+# ==========================================
+# ANALYSIS FUNCTION
+# ==========================================
+
+def analyze_message(message):
+
+    text = re.sub(r"\s+", " ", message.lower())
+
+    found = {}
+
+    for phrase, details in signals.items():
+
+        pattern = r"(?<!\w)" + re.escape(phrase) + r"(?!\w)"
+
+        if re.search(pattern, text):
+
+            found[phrase] = {
+                "description": details[0],
+                "weight": details[1]
+            }
+
+    score = min(
+        100,
+        sum(item["weight"] for item in found.values())
+    )
+
+    if score >= 50:
+
+        level = "HIGH RISK"
+        color = "🔴"
+
+        explanation = (
+            "Multiple suspicious warning signs detected. "
+            "This message may involve recruitment fraud. "
+            "Avoid payments and protect your personal information."
+        )
+
+    elif score >= 25:
+
+        level = "MEDIUM RISK"
+        color = "🟠"
+
+        explanation = (
+            "Some suspicious warning signs were detected. "
+            "Verify the employer carefully before proceeding."
+        )
+
+    else:
+
+        level = "LOW RISK"
+        color = "🟢"
+
+        explanation = (
+            "No major warning signs from our keyword database "
+            "were detected. This does not guarantee that the "
+            "job opportunity is genuine."
+        )
+
+    return {
+        "score": score,
+        "level": level,
+        "color": color,
+        "found": found,
+        "explanation": explanation
+    }
+
+
+# ==========================================
+# MESSAGE ANALYZER
+# ==========================================
+
+if page == "🔍 Message Analyzer":
+
+    st.subheader("🔍 Job & Internship Checker")
+
+    st.write(
+        "Analyze recruitment messages and identify "
+        "common job and internship scam warning signs."
+    )
+
+    st.divider()
+
+    # SAMPLE SELECTION
+
+    st.markdown("### Try a Sample Message")
 
     sample_choice = st.selectbox(
-        "Try a sample message",
-        ["Choose a sample"] + list(samples.keys())
+        "Choose a sample",
+        ["Select a sample"] + list(samples.keys())
     )
 
-    if st.button("Load Sample Message"):
-        if sample_choice != "Choose a sample":
-            st.session_state["job_message"] = samples[sample_choice]
+    col1, col2 = st.columns([1, 1])
+
+    with col1:
+
+        if st.button("📋 Load Sample", use_container_width=True):
+
+            if sample_choice != "Select a sample":
+
+                st.session_state["job_message"] = samples[sample_choice]
+
+                st.rerun()
+
+            else:
+
+                st.warning("Please select a sample first.")
+
+    with col2:
+
+        if st.button("🗑️ Clear Message", use_container_width=True):
+
+            st.session_state["job_message"] = ""
+
+            st.session_state.pop("analysis", None)
+
             st.rerun()
-        else:
-            st.warning("Please select a sample first.")
+
+    st.divider()
+
+    # INPUT MESSAGE
 
     if "job_message" not in st.session_state:
+
         st.session_state["job_message"] = ""
 
     message = st.text_area(
         "Paste your job or internship description:",
-        height=190,
         key="job_message",
+        height=180,
         placeholder="Paste the complete recruitment message here..."
     )
 
-    analyze = st.button(
-        "🔎 Analyze Job Message",
-        use_container_width=True
-    )
+    # ANALYZE BUTTON
 
-    if analyze:
+    if st.button(
+        "🔎 Analyze Job Message",
+        type="primary",
+        use_container_width=True
+    ):
 
         if not message.strip():
-            st.warning("Please enter a job description.")
+
+            st.warning("⚠️ Please enter a job description.")
+
             st.session_state.pop("analysis", None)
 
         else:
-            text = re.sub(r"\s+", " ", message.lower())
 
-            found = {
-                phrase: details
-                for phrase, details in signals.items()
-                if phrase in text
-            }
+            st.session_state["analysis"] = analyze_message(message)
 
-            score = min(
-                100,
-                sum(details[1] for details in found.values())
-            )
-
-            if score >= 50:
-                level = "HIGH RISK"
-                color = "🔴"
-                explanation = (
-                    "Multiple serious warning signs detected. "
-                    "Avoid making payments or sharing sensitive information."
-                )
-
-            elif score >= 25:
-                level = "MEDIUM RISK"
-                color = "🟠"
-                explanation = (
-                    "Some warning signs were detected. "
-                    "Investigate the employer carefully before proceeding."
-                )
-
-            else:
-                level = "LOW RISK"
-                color = "🟢"
-                explanation = (
-                    "No major listed warning signs were detected. "
-                    "This does not prove that the opportunity is genuine."
-                )
-
-            st.session_state["analysis"] = {
-                "score": score,
-                "level": level,
-                "color": color,
-                "found": found,
-                "explanation": explanation
-            }
-
-    # ---------------- DISPLAY RESULTS ----------------
+    # ======================================
+    # DISPLAY DETECTION RESULTS
+    # ======================================
 
     result = st.session_state.get("analysis")
 
     if result:
 
         st.divider()
+
         st.subheader("📊 Detection Results")
+
+        # METRICS
 
         c1, c2, c3 = st.columns(3)
 
-        c1.metric("Risk Score", f"{result['score']}/100")
-        c2.metric("Risk Level", result["level"])
+        c1.metric(
+            "Risk Score",
+            f"{result['score']}/100"
+        )
+
+        c2.metric(
+            "Risk Level",
+            result["level"]
+        )
+
         c3.metric(
             "Warning Signs",
             len(result["found"])
         )
 
-        st.progress(result["score"])
+        # PROGRESS BAR
+
+        st.markdown("### Risk Assessment")
+
+        st.progress(result["score"] / 100)
 
         if result["level"] == "HIGH RISK":
+
             st.error("🔴 HIGH RISK DETECTED")
 
         elif result["level"] == "MEDIUM RISK":
+
             st.warning("🟠 MEDIUM RISK DETECTED")
 
         else:
-            st.success("🟢 LOW RISK - No major listed warning signs")
+
+            st.success("🟢 LOW RISK DETECTED")
 
         st.write(result["explanation"])
 
-        st.markdown("### 🔍 Warning Sign Analysis")
+        # WARNING ANALYSIS
+
+        st.markdown("### 🔍 Detected Warning Signs")
 
         if result["found"]:
 
             for phrase, details in result["found"].items():
+
                 with st.container(border=True):
-                    st.markdown(f"**⚠️ {details[0]}**")
-                    st.write(f"Matched phrase: `{phrase}`")
-                    st.caption(f"Risk weight: {details[1]} points")
+
+                    st.markdown(
+                        f"⚠️ **{details['description']}**"
+                    )
+
+                    st.write(
+                        f"Matched phrase: `{phrase}`"
+                    )
+
+                    st.caption(
+                        f"Risk Weight: {details['weight']} points"
+                    )
 
         else:
+
             st.info(
-                "No warning signs from our current keyword "
-                "database were found."
+                "No suspicious keywords from the current "
+                "detection database were found."
             )
 
-        st.markdown("### 🛡️ Recommended Action")
+        # RECOMMENDATIONS
+
+        st.markdown("### 🛡️ Recommended Actions")
 
         if result["score"] >= 50:
-            st.write("""
+
+            st.error("""
             - Do not pay any recruitment fees.
+            - Do not share OTPs or passwords.
             - Verify the employer independently.
-            - Do not share OTPs, passwords or banking credentials.
-            - Report suspicious recruitment activity.
+            - Avoid suspicious links and payment requests.
+            - Report suspected fraudulent recruitment.
             """)
 
         elif result["score"] >= 25:
-            st.write("""
+
+            st.warning("""
             - Research the company before applying.
             - Verify the official recruitment website.
-            - Ask for clarification about suspicious requests.
+            - Check recruiter contact information.
+            - Avoid sharing sensitive financial details.
             """)
 
         else:
-            st.write("""
+
+            st.success("""
             - Check the company's official website.
             - Verify recruiter contact information.
-            - Review the recruitment process carefully.
+            - Review the offer letter carefully.
+            - Never share OTPs or passwords.
             """)
 
-        # ---------------- DOWNLOAD REPORT ----------------
+        # DOWNLOAD REPORT
+
+        st.divider()
+
+        st.markdown("### 📥 Download Analysis Report")
 
         report = f"""
-SCAMSHIELD - JOB SAFETY REPORT
+========================================
+          SCAMSHIELD REPORT
+========================================
 
-Date: {datetime.now().strftime("%d-%m-%Y %H:%M")}
+Date: {datetime.now().strftime("%d-%m-%Y %H:%M:%S")}
 
 Risk Score: {result['score']}/100
+
 Risk Level: {result['level']}
 
-Detected Warning Signs:
+Warning Signs Detected: {len(result['found'])}
+
+----------------------------------------
+DETECTED WARNING SIGNS
+----------------------------------------
+
 """
 
         if result["found"]:
+
             for phrase, details in result["found"].items():
-                report += f"\n- {details[0]} ({phrase})"
+
+                report += (
+                    f"\n{details['description']}"
+                    f" | Phrase: {phrase}"
+                    f" | Weight: {details['weight']}"
+                )
+
         else:
+
             report += "\nNo listed warning signs detected."
 
         report += f"""
 
-Recommendation:
+----------------------------------------
+RECOMMENDATION
+----------------------------------------
+
 {result['explanation']}
 
-DISCLAIMER:
-This report is generated by a rule-based keyword
-screening prototype. It does not establish whether
-a job is genuine or fraudulent.
-Always verify the employer independently.
+----------------------------------------
+DISCLAIMER
+----------------------------------------
+
+ScamShield uses rule-based keyword analysis.
+It is an educational screening prototype.
+It cannot guarantee whether a job is genuine
+or fraudulent.
+
+Always verify employers independently.
+
+========================================
+         END OF REPORT
+========================================
 """
 
         st.download_button(
-            "📥 Download Analysis Report",
+            label="📥 Download ScamShield Report",
             data=report,
             file_name="ScamShield_Report.txt",
             mime="text/plain",
             use_container_width=True
         )
 
-with tab2:
 
-    st.subheader("💡 Stay Safe While Applying")
+# ==========================================
+# SAFETY TIPS
+# ==========================================
+
+elif page == "💡 Safety Tips":
+
+    st.subheader("💡 Job Application Safety Tips")
+
+    st.write(
+        "Follow these important safety practices "
+        "before applying for jobs and internships."
+    )
 
     tips = [
-        ("Never pay for a job",
-         "Be cautious of registration, processing and joining fees."),
-        ("Verify the company",
-         "Use its official website and independently verified contact details."),
-        ("Protect personal information",
-         "Never share OTPs, passwords or banking credentials."),
-        ("Check the offer letter",
-         "Review the employer, role, salary and terms carefully."),
-        ("Avoid unrealistic promises",
-         "Guaranteed jobs and unusually high salaries deserve scrutiny.")
+
+        (
+            "💰 Never Pay for a Job",
+            "Be careful of registration fees, processing fees "
+            "and joining fees."
+        ),
+
+        (
+            "🏢 Verify the Company",
+            "Always check the company's official website "
+            "and independently verified contact details."
+        ),
+
+        (
+            "🔐 Protect Personal Information",
+            "Never share OTPs, passwords or banking credentials."
+        ),
+
+        (
+            "📄 Check the Offer Letter",
+            "Carefully review the employer, job role, salary "
+            "and employment conditions."
+        ),
+
+        (
+            "⚠️ Avoid Unrealistic Promises",
+            "Guaranteed jobs and unusually high salaries "
+            "without a proper selection process deserve scrutiny."
+        ),
+
+        (
+            "🌐 Check Official Websites",
+            "Apply through trusted company career portals "
+            "whenever possible."
+        )
+
     ]
 
     for title, description in tips:
+
         with st.container(border=True):
-            st.markdown(f"### 🛡️ {title}")
+
+            st.markdown(f"### {title}")
+
             st.write(description)
 
-with tab3:
 
-    st.subheader("About ScamShield")
+# ==========================================
+# ABOUT SECTION
+# ==========================================
 
-    st.write("""
-    ScamShield is a student mini project designed to help
-    job seekers and students identify common warning signs
-    in suspicious job and internship messages.
+elif page == "ℹ️ About ScamShield":
 
-    **Main objectives:**
-    - Identify suspicious recruitment phrases.
-    - Calculate a simple risk score.
-    - Explain detected warning signs.
-    - Encourage safe job application practices.
+    st.subheader("ℹ️ About ScamShield")
 
-    **Technology Stack:**
-    - Python
-    - Streamlit
-    - Regular Expressions
-    - Rule-Based Text Analysis
+    st.markdown("""
+    ### 🛡️ ScamShield
 
-    **Future Scope:**
-    - Machine Learning-based classification.
+    **Smart Job & Internship Safety Platform**
+
+    ScamShield is a student mini project designed
+    to help students and job seekers identify
+    suspicious recruitment messages.
+
+    ### 🎯 Project Objectives
+
+    - Identify suspicious recruitment keywords.
+    - Detect common job and internship scam signs.
+    - Calculate a risk score.
+    - Display detailed detection results.
+    - Promote safe online job applications.
+
+    ### ⚙️ Technology Stack
+
+    | Technology | Purpose |
+    |---|---|
+    | Python | Programming Language |
+    | Streamlit | Web Application |
+    | Regular Expressions | Text Matching |
+    | Rule-Based Analysis | Scam Detection |
+
+    ### 🚀 Future Enhancements
+
+    - Machine Learning-based scam detection.
     - Natural Language Processing.
-    - Verified company information.
-    - Multilingual scam detection.
+    - Multilingual message analysis.
+    - Verified company database.
+    - Advanced fraud detection.
+
     """)
 
     st.info(
@@ -379,12 +665,25 @@ with tab3:
         "Its results are not a guarantee of authenticity or fraud."
     )
 
-# ---------------- FOOTER ----------------
+
+# ==========================================
+# FOOTER
+# ==========================================
 
 st.divider()
 
-st.markdown(
-    "<center>🛡️ <b>ScamShield 3.0</b> | "
-    "Building Safer Job Opportunities</center>",
-    unsafe_allow_html=True
-)
+st.markdown("""
+<div class="footer">
+
+🛡️ <b>ScamShield 4.0</b>
+
+<br>
+
+Smart Job & Internship Safety Platform
+
+<br><br>
+
+Building Safer Job Opportunities
+
+</div>
+""", unsafe_allow_html=True)
