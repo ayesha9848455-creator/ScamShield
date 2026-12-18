@@ -19,7 +19,7 @@ st.set_page_config(
 
 
 # =========================================================
-# 2. GLASSMORPHISM DESIGN
+# 2. MIDNIGHT BLUE & CYAN GLASSMORPHISM THEME
 # =========================================================
 
 st.markdown("""
@@ -30,16 +30,28 @@ html, body, [class*="css"] {
     font-family: 'Inter', sans-serif;
 }
 
+:root {
+    --midnight: #071426;
+    --navy: #0c1d35;
+    --blue: #102b4c;
+    --cyan: #36d9f5;
+    --cyan-light: #8beaff;
+    --text: #f2faff;
+    --muted: #a9c3d8;
+}
+
+/* MAIN BACKGROUND */
+
 .stApp {
     background:
-        radial-gradient(circle at 10% 10%, #263b72 0%, transparent 35%),
-        radial-gradient(circle at 90% 80%, #49346e 0%, transparent 35%),
-        linear-gradient(135deg, #10182f 0%, #17213d 50%, #111a32 100%);
-    color: #f4f6ff;
+        radial-gradient(circle at 8% 8%, rgba(0,190,230,0.15), transparent 30%),
+        radial-gradient(circle at 90% 85%, rgba(30,100,190,0.20), transparent 35%),
+        linear-gradient(135deg, #061222 0%, #0b1d34 55%, #071426 100%);
+    color: var(--text);
 }
 
 header[data-testid="stHeader"] {
-    background: rgba(15, 23, 42, 0.25);
+    background: rgba(5,18,35,0.35);
 }
 
 .block-container {
@@ -47,35 +59,30 @@ header[data-testid="stHeader"] {
     padding-bottom: 3rem;
 }
 
+/* SIDEBAR */
+
 section[data-testid="stSidebar"] {
-    background: rgba(15, 23, 42, 0.96);
-    border-right: 1px solid rgba(255,255,255,0.12);
+    background: linear-gradient(180deg, #071426, #0d2340);
+    border-right: 1px solid rgba(54,217,245,0.22);
 }
 
 section[data-testid="stSidebar"] * {
-    color: #eef2ff;
+    color: #effaff;
 }
 
-.glass-card {
-    background: rgba(255,255,255,0.075);
-    border: 1px solid rgba(255,255,255,0.15);
-    border-radius: 18px;
-    padding: 22px;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.18);
-    margin-bottom: 16px;
-}
+/* HERO */
 
 .hero-card {
     background: linear-gradient(
         120deg,
-        rgba(76,110,245,0.28),
-        rgba(160,92,255,0.16)
+        rgba(10,68,105,0.78),
+        rgba(16,42,76,0.85)
     );
-    border: 1px solid rgba(255,255,255,0.18);
+    border: 1px solid rgba(54,217,245,0.35);
     border-radius: 22px;
     padding: 28px;
     margin-bottom: 24px;
-    box-shadow: 0 12px 40px rgba(0,0,0,0.22);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.28);
 }
 
 .hero-title {
@@ -85,31 +92,34 @@ section[data-testid="stSidebar"] * {
 }
 
 .hero-subtitle {
-    color: #d5ddf7;
+    color: #b9e7f5;
     font-size: 14px;
     line-height: 1.7;
     margin-top: 8px;
 }
 
-.section-heading {
-    font-size: 22px;
-    font-weight: 700;
-    color: #ffffff;
-    margin: 20px 0 14px 0;
-}
+/* GLASS CARDS */
 
-.small-muted {
-    color: #bdc8e5;
-    font-size: 13px;
+.glass-card {
+    background: rgba(13,42,68,0.68);
+    border: 1px solid rgba(54,217,245,0.25);
+    border-radius: 18px;
+    padding: 22px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.20);
+    margin-bottom: 16px;
 }
 
 .metric-card {
-    background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(255,255,255,0.15);
-    border-radius: 16px;
-    padding: 16px;
+    background: linear-gradient(
+        145deg,
+        rgba(17,55,87,0.92),
+        rgba(8,30,52,0.92)
+    );
+    border: 1px solid rgba(54,217,245,0.28);
+    border-radius: 17px;
+    padding: 17px;
     min-height: 120px;
-    box-shadow: 0 8px 28px rgba(0,0,0,0.16);
+    box-shadow: 0 8px 28px rgba(0,0,0,0.20);
 }
 
 .metric-icon {
@@ -117,20 +127,34 @@ section[data-testid="stSidebar"] * {
 }
 
 .metric-label {
-    color: #c4cce5;
+    color: #a9cce0;
     font-size: 12px;
     margin-top: 10px;
 }
 
 .metric-value {
-    color: #ffffff;
+    color: #52e3fa;
     font-size: 28px;
     font-weight: 800;
     margin-top: 5px;
 }
 
+.section-heading {
+    font-size: 22px;
+    font-weight: 700;
+    color: #65e6fb;
+    margin: 20px 0 14px 0;
+}
+
+.small-muted {
+    color: #a9c3d8;
+    font-size: 13px;
+}
+
+/* RISK LABELS */
+
 .status-safe {
-    color: #75e6b1;
+    color: #62e7bd;
     font-weight: 700;
 }
 
@@ -140,15 +164,15 @@ section[data-testid="stSidebar"] * {
 }
 
 .status-high {
-    color: #ff8d9b;
+    color: #ff8296;
     font-weight: 700;
 }
 
-/* LANGUAGE DROPDOWN VISIBILITY */
+/* LANGUAGE DROPDOWN */
 
 div[data-testid="stSelectbox"] div[data-baseweb="select"] > div {
-    background-color: #192542 !important;
-    border: 1px solid #8194c9 !important;
+    background-color: #102b49 !important;
+    border: 1px solid #36d9f5 !important;
 }
 
 div[data-testid="stSelectbox"] div[data-baseweb="select"] * {
@@ -156,67 +180,106 @@ div[data-testid="stSelectbox"] div[data-baseweb="select"] * {
 }
 
 div[data-baseweb="popover"] {
-    background-color: #192542 !important;
+    background-color: #102b49 !important;
 }
 
 ul[role="listbox"] {
-    background-color: #192542 !important;
+    background-color: #102b49 !important;
 }
 
 li[role="option"] {
-    background-color: #192542 !important;
+    background-color: #102b49 !important;
     color: #ffffff !important;
 }
 
 li[role="option"]:hover {
-    background-color: #344b78 !important;
+    background-color: #164c70 !important;
     color: #ffffff !important;
 }
 
-/* TEXT INPUTS */
+/* INPUTS */
 
 .stTextInput input,
 .stTextArea textarea {
-    background-color: rgba(255,255,255,0.08) !important;
+    background-color: rgba(13,42,68,0.9) !important;
     color: white !important;
-    border: 1px solid rgba(255,255,255,0.2) !important;
+    border: 1px solid rgba(54,217,245,0.35) !important;
     border-radius: 10px !important;
 }
 
 .stTextInput input::placeholder,
 .stTextArea textarea::placeholder {
-    color: #b9c4df !important;
+    color: #a9c3d8 !important;
 }
 
 /* BUTTONS */
 
 .stButton > button {
-    background: linear-gradient(110deg, #5478ff, #9568ff);
-    color: white;
-    border: none;
+    background: linear-gradient(110deg, #087eaa, #20c7e5);
+    color: #031522;
+    border: 1px solid rgba(139,234,255,0.5);
     border-radius: 10px;
     padding: 10px 18px;
-    font-weight: 700;
+    font-weight: 800;
+    transition: 0.2s ease;
 }
 
 .stButton > button:hover {
-    background: linear-gradient(110deg, #6b8aff, #a77cff);
-    color: white;
-    border: none;
+    background: linear-gradient(110deg, #20c7e5, #75eaff);
+    color: #031522;
+    border: 1px solid #8beaff;
 }
 
-/* TABLES AND TABS */
+/* DOWNLOAD BUTTON */
+
+.stDownloadButton > button {
+    background: linear-gradient(110deg, #087eaa, #20c7e5);
+    color: #031522;
+    border: none;
+    border-radius: 10px;
+    font-weight: 700;
+}
+
+/* TABS */
 
 .stTabs [data-baseweb="tab"] {
-    color: white;
+    color: #c9f4ff;
 }
 
-.stTabs [data-baseweb="tab-list"] {
-    gap: 8px;
+.stTabs [aria-selected="true"] {
+    color: #36d9f5 !important;
 }
+
+.stTabs [data-baseweb="tab-highlight"] {
+    background-color: #36d9f5;
+}
+
+/* DATA TABLE */
+
+.stDataFrame {
+    border: 1px solid rgba(54,217,245,0.2);
+    border-radius: 12px;
+}
+
+/* PROGRESS BAR */
+
+.stProgress > div > div > div > div {
+    background-color: #36d9f5;
+}
+
+/* METRICS */
+
+div[data-testid="stMetric"] {
+    background: rgba(13,42,68,0.55);
+    border: 1px solid rgba(54,217,245,0.2);
+    border-radius: 12px;
+    padding: 12px;
+}
+
+/* DIVIDERS */
 
 hr {
-    border-color: rgba(255,255,255,0.15);
+    border-color: rgba(54,217,245,0.22);
 }
 
 footer {
@@ -479,7 +542,7 @@ with st.sidebar:
             <div style="font-size:25px;font-weight:800;color:white;">
                 ScamShield
             </div>
-            <div style="font-size:12px;color:#aebbe0;">
+            <div style="font-size:12px;color:#a9c3d8;">
                 Smart Job & Internship Safety
             </div>
         </div>
@@ -516,7 +579,7 @@ with st.sidebar:
     st.markdown("---")
 
     st.caption("Your digital safety companion.")
-    st.caption("ScamShield Version 5.2")
+    st.caption("ScamShield Version 5.3")
 
 
 # =========================================================
@@ -1258,8 +1321,8 @@ st.markdown("---")
 
 st.markdown(
     """
-    <div style="text-align:center;color:#aebbe0;font-size:12px;padding:10px;">
-        🛡️ ScamShield 5.2 | Smart Job & Internship Safety Platform<br>
+    <div style="text-align:center;color:#a9c3d8;font-size:12px;padding:10px;">
+        🛡️ ScamShield 5.3 | Smart Job & Internship Safety Platform<br>
         Stay Alert • Verify First • Stay Safe
     </div>
     """,
