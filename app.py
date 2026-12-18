@@ -1,13 +1,14 @@
 import streamlit as st
+import pandas as pd
 import re
 import ipaddress
-import pandas as pd
 from urllib.parse import urlparse
 from datetime import datetime
 
-# =====================================================
-# PAGE CONFIGURATION
-# =====================================================
+
+# =========================================================
+# 1. PAGE CONFIGURATION
+# =========================================================
 
 st.set_page_config(
     page_title="ScamShield | Job & Internship Safety",
@@ -16,9 +17,10 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# =====================================================
-# GLASSMORPHISM CSS DESIGN
-# =====================================================
+
+# =========================================================
+# 2. GLASSMORPHISM DESIGN
+# =========================================================
 
 st.markdown("""
 <style>
@@ -40,8 +42,13 @@ header[data-testid="stHeader"] {
     background: rgba(15, 23, 42, 0.25);
 }
 
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+}
+
 section[data-testid="stSidebar"] {
-    background: rgba(15, 23, 42, 0.92);
+    background: rgba(15, 23, 42, 0.96);
     border-right: 1px solid rgba(255,255,255,0.12);
 }
 
@@ -49,18 +56,11 @@ section[data-testid="stSidebar"] * {
     color: #eef2ff;
 }
 
-.block-container {
-    padding-top: 2rem;
-    padding-bottom: 3rem;
-}
-
 .glass-card {
     background: rgba(255,255,255,0.075);
     border: 1px solid rgba(255,255,255,0.15);
     border-radius: 18px;
     padding: 22px;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
     box-shadow: 0 8px 32px rgba(0,0,0,0.18);
     margin-bottom: 16px;
 }
@@ -72,31 +72,43 @@ section[data-testid="stSidebar"] * {
         rgba(160,92,255,0.16)
     );
     border: 1px solid rgba(255,255,255,0.18);
-    border-radius: 24px;
-    padding: 30px;
-    margin-bottom: 25px;
+    border-radius: 22px;
+    padding: 28px;
+    margin-bottom: 24px;
     box-shadow: 0 12px 40px rgba(0,0,0,0.22);
 }
 
 .hero-title {
-    font-size: 34px;
+    font-size: 32px;
     font-weight: 800;
     color: #ffffff;
-    margin-bottom: 8px;
 }
 
 .hero-subtitle {
     color: #d5ddf7;
-    font-size: 15px;
+    font-size: 14px;
     line-height: 1.7;
+    margin-top: 8px;
+}
+
+.section-heading {
+    font-size: 22px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 20px 0 14px 0;
+}
+
+.small-muted {
+    color: #bdc8e5;
+    font-size: 13px;
 }
 
 .metric-card {
     background: rgba(255,255,255,0.08);
     border: 1px solid rgba(255,255,255,0.15);
-    border-radius: 18px;
-    padding: 20px;
-    min-height: 125px;
+    border-radius: 16px;
+    padding: 16px;
+    min-height: 120px;
     box-shadow: 0 8px 28px rgba(0,0,0,0.16);
 }
 
@@ -106,27 +118,15 @@ section[data-testid="stSidebar"] * {
 
 .metric-label {
     color: #c4cce5;
-    font-size: 13px;
+    font-size: 12px;
     margin-top: 10px;
 }
 
 .metric-value {
     color: #ffffff;
-    font-size: 29px;
+    font-size: 28px;
     font-weight: 800;
-    margin-top: 3px;
-}
-
-.section-heading {
-    font-size: 22px;
-    font-weight: 700;
-    color: #ffffff;
-    margin: 12px 0 16px 0;
-}
-
-.small-muted {
-    color: #bdc8e5;
-    font-size: 13px;
+    margin-top: 5px;
 }
 
 .status-safe {
@@ -144,79 +144,75 @@ section[data-testid="stSidebar"] * {
     font-weight: 700;
 }
 
-/* BUTTONS */
+/* LANGUAGE DROPDOWN VISIBILITY */
 
-div.stButton > button {
-    background: linear-gradient(110deg, #5478ff, #9568ff);
-    color: white;
-    border: 0;
-    border-radius: 10px;
-    padding: 0.55rem 1.2rem;
-    font-weight: 700;
-    transition: 0.2s ease;
+div[data-testid="stSelectbox"] div[data-baseweb="select"] > div {
+    background-color: #192542 !important;
+    border: 1px solid #8194c9 !important;
 }
 
-div.stButton > button:hover {
-    background: linear-gradient(110deg, #6b8aff, #a77cff);
-    color: white;
-    border: 0;
-    transform: translateY(-1px);
-}
-
-/* INPUTS */
-
-.stTextArea textarea,
-.stTextInput input {
-    background: rgba(255,255,255,0.08) !important;
-    color: white !important;
-    border: 1px solid rgba(255,255,255,0.18) !important;
-    border-radius: 10px !important;
-}
-
-.stTextArea textarea::placeholder,
-.stTextInput input::placeholder {
-    color: #b9c4df !important;
-}
-
-/* LANGUAGE DROPDOWN FIX */
-
-div[data-baseweb="select"] > div {
-    background-color: rgba(255,255,255,0.10) !important;
-    border: 1px solid rgba(255,255,255,0.25) !important;
-}
-
-div[data-baseweb="select"] * {
+div[data-testid="stSelectbox"] div[data-baseweb="select"] * {
     color: #ffffff !important;
 }
 
-div[data-baseweb="popover"],
-div[data-baseweb="menu"],
+div[data-baseweb="popover"] {
+    background-color: #192542 !important;
+}
+
 ul[role="listbox"] {
     background-color: #192542 !important;
 }
 
-div[role="option"],
 li[role="option"] {
     background-color: #192542 !important;
     color: #ffffff !important;
 }
 
-div[role="option"]:hover,
 li[role="option"]:hover {
     background-color: #344b78 !important;
     color: #ffffff !important;
 }
 
-/* TABS */
+/* TEXT INPUTS */
+
+.stTextInput input,
+.stTextArea textarea {
+    background-color: rgba(255,255,255,0.08) !important;
+    color: white !important;
+    border: 1px solid rgba(255,255,255,0.2) !important;
+    border-radius: 10px !important;
+}
+
+.stTextInput input::placeholder,
+.stTextArea textarea::placeholder {
+    color: #b9c4df !important;
+}
+
+/* BUTTONS */
+
+.stButton > button {
+    background: linear-gradient(110deg, #5478ff, #9568ff);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-weight: 700;
+}
+
+.stButton > button:hover {
+    background: linear-gradient(110deg, #6b8aff, #a77cff);
+    color: white;
+    border: none;
+}
+
+/* TABLES AND TABS */
+
+.stTabs [data-baseweb="tab"] {
+    color: white;
+}
 
 .stTabs [data-baseweb="tab-list"] {
     gap: 8px;
-}
-
-.stTabs [data-baseweb="tab"] {
-    background: rgba(255,255,255,0.06);
-    border-radius: 8px;
-    color: white;
 }
 
 hr {
@@ -230,9 +226,9 @@ footer {
 """, unsafe_allow_html=True)
 
 
-# =====================================================
-# SESSION STATE
-# =====================================================
+# =========================================================
+# 3. SESSION STATE
+# =========================================================
 
 if "history" not in st.session_state:
     st.session_state.history = []
@@ -241,9 +237,9 @@ if "url_history" not in st.session_state:
     st.session_state.url_history = []
 
 
-# =====================================================
-# LANGUAGE SETTINGS
-# =====================================================
+# =========================================================
+# 4. LANGUAGE TRANSLATIONS
+# =========================================================
 
 translations = {
     "English": {
@@ -255,6 +251,7 @@ translations = {
         "history": "Analysis History",
         "about": "About ScamShield"
     },
+
     "Hindi": {
         "dashboard": "डैशबोर्ड",
         "analyzer": "मैसेज विश्लेषक",
@@ -264,6 +261,7 @@ translations = {
         "history": "विश्लेषण इतिहास",
         "about": "ScamShield के बारे में"
     },
+
     "Telugu": {
         "dashboard": "డాష్‌బోర్డ్",
         "analyzer": "మెసేజ్ విశ్లేషణ",
@@ -276,9 +274,9 @@ translations = {
 }
 
 
-# =====================================================
-# SCAM DETECTION RULES
-# =====================================================
+# =========================================================
+# 5. MESSAGE ANALYSIS RULES
+# =========================================================
 
 signals = {
     "registration fee": 25,
@@ -322,12 +320,14 @@ def analyze_message(message):
             "Do not pay money or share personal information. "
             "Verify the company through its official website."
         )
+
     elif score >= 25:
         risk = "Medium Risk"
         recommendation = (
             "Be careful. Verify the recruiter, company details, "
             "and job description before proceeding."
         )
+
     else:
         risk = "Low Risk"
         recommendation = (
@@ -338,9 +338,9 @@ def analyze_message(message):
     return score, risk, found_signals, recommendation
 
 
-# =====================================================
-# WEBSITE URL CHECKER
-# =====================================================
+# =========================================================
+# 6. WEBSITE URL ANALYSIS
+# =========================================================
 
 def check_url(url):
 
@@ -350,7 +350,7 @@ def check_url(url):
     original_url = url.strip()
 
     if not original_url:
-        return 0, "No URL", ["Please enter a website URL."]
+        return 0, "Invalid URL", ["Please enter a website URL."]
 
     if not re.match(r"^https?://", original_url, re.IGNORECASE):
         original_url = "https://" + original_url
@@ -429,29 +429,70 @@ def check_url(url):
         return 0, "Invalid URL", ["Unable to analyze this URL format."]
 
 
-# =====================================================
-# SIDEBAR NAVIGATION
-# =====================================================
+# =========================================================
+# 7. COMMON DISPLAY FUNCTIONS
+# =========================================================
+
+def show_hero(title, subtitle):
+    st.markdown(
+        f"""
+        <div class="hero-card">
+            <div class="hero-title">{title}</div>
+            <div class="hero-subtitle">{subtitle}</div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+
+def metric_card(icon, label, value):
+    st.markdown(
+        f"""
+        <div class="metric-card">
+            <div class="metric-icon">{icon}</div>
+            <div class="metric-label">{label}</div>
+            <div class="metric-value">{value}</div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+
+def risk_color(risk):
+    if risk == "High Risk":
+        return "status-high"
+    elif risk == "Medium Risk":
+        return "status-medium"
+    return "status-safe"
+
+
+# =========================================================
+# 8. SIDEBAR
+# =========================================================
 
 with st.sidebar:
 
-    st.markdown("""
-    <div style="text-align:center;padding:15px 5px 22px 5px;">
-        <div style="font-size:48px;">🛡️</div>
-        <div style="font-size:25px;font-weight:800;color:white;">
-            ScamShield
+    st.markdown(
+        """
+        <div style="text-align:center;padding:15px 5px 20px 5px;">
+            <div style="font-size:48px;">🛡️</div>
+            <div style="font-size:25px;font-weight:800;color:white;">
+                ScamShield
+            </div>
+            <div style="font-size:12px;color:#aebbe0;">
+                Smart Job & Internship Safety
+            </div>
         </div>
-        <div style="font-size:12px;color:#aebbe0;">
-            Smart Job & Internship Safety
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
+        """,
+        unsafe_allow_html=True
+    )
 
     st.markdown("---")
 
     language = st.selectbox(
         "🌐 Language",
-        ["English", "Hindi", "Telugu"]
+        ["English", "Hindi", "Telugu"],
+        key="language_select"
     )
 
     t = translations[language]
@@ -474,53 +515,13 @@ with st.sidebar:
 
     st.markdown("---")
 
-    st.markdown("""
-    <div class="small-muted">
-        Your digital safety companion.<br><br>
-        Version 5.1
-    </div>
-    """, unsafe_allow_html=True)
+    st.caption("Your digital safety companion.")
+    st.caption("ScamShield Version 5.2")
 
 
-# =====================================================
-# COMMON DISPLAY FUNCTIONS
-# =====================================================
-
-def show_hero(title, subtitle):
-
-    st.markdown(f"""
-    <div class="hero-card">
-        <div class="hero-title">{title}</div>
-        <div class="hero-subtitle">{subtitle}</div>
-    </div>
-    """, unsafe_allow_html=True)
-
-
-def metric_card(icon, label, value):
-
-    st.markdown(f"""
-    <div class="metric-card">
-        <div class="metric-icon">{icon}</div>
-        <div class="metric-label">{label}</div>
-        <div class="metric-value">{value}</div>
-    </div>
-    """, unsafe_allow_html=True)
-
-
-def risk_color(risk):
-
-    if risk == "High Risk":
-        return "status-high"
-
-    elif risk == "Medium Risk":
-        return "status-medium"
-
-    return "status-safe"
-
-
-# =====================================================
-# DASHBOARD
-# =====================================================
+# =========================================================
+# 9. DASHBOARD
+# =========================================================
 
 if page == t["dashboard"]:
 
@@ -553,7 +554,7 @@ if page == t["dashboard"]:
     )
 
     st.markdown(
-        "<div class='section-heading'>Overview</div>",
+        '<div class="section-heading">Overview</div>',
         unsafe_allow_html=True
     )
 
@@ -573,133 +574,79 @@ if page == t["dashboard"]:
 
     st.markdown("<br>", unsafe_allow_html=True)
 
-    # NEW DASHBOARD DESIGN
-
     left, right = st.columns([1.15, 0.85])
 
     with left:
 
-        st.markdown("""
-        <div class="glass-card">
-            <div style="font-size:19px;font-weight:700;">
-                📊 Your Safety Journey
-            </div>
-            <div class="small-muted">
-                An overview of your message analysis activity
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
+        with st.container(border=True):
 
-        if message_history:
+            st.subheader("📊 Your Safety Journey")
+            st.caption("An overview of your message analysis activity")
 
-            chart_data = pd.DataFrame({
-                "Risk Level": [
-                    "High Risk",
-                    "Medium Risk",
-                    "Low Risk"
-                ],
-                "Messages": [
-                    high_count,
-                    medium_count,
-                    low_count
-                ]
-            }).set_index("Risk Level")
+            if message_history:
 
-            st.bar_chart(chart_data)
+                chart_data = pd.DataFrame({
+                    "Risk Level": [
+                        "High Risk",
+                        "Medium Risk",
+                        "Low Risk"
+                    ],
+                    "Messages": [
+                        high_count,
+                        medium_count,
+                        low_count
+                    ]
+                }).set_index("Risk Level")
 
-        else:
+                st.bar_chart(chart_data, use_container_width=True)
 
-            st.markdown("""
-            <div class="glass-card"
-                 style="text-align:center;padding:35px 20px;">
+            else:
 
-                <div style="font-size:48px;">🔎</div>
-
-                <div style="font-size:20px;font-weight:700;margin:12px 0;">
-                    Your journey starts here!
-                </div>
-
-                <div class="small-muted">
-                    No messages analyzed yet. Start by checking a job offer
-                    or internship message using ScamShield.
-                </div>
-
-            </div>
-            """, unsafe_allow_html=True)
+                st.markdown("## 🔎")
+                st.markdown("### Your journey starts here!")
+                st.write(
+                    "No messages analyzed yet. Start by checking a job "
+                    "or internship message using ScamShield."
+                )
 
     with right:
 
-        flagged_count = high_count + medium_count
+        with st.container(border=True):
 
-        st.markdown(f"""
-        <div class="glass-card">
+            st.subheader("🧠 Safety Intelligence")
+            st.caption("Your current platform insights")
 
-            <div style="font-size:20px;font-weight:800;">
-                🧠 Safety Intelligence
-            </div>
+            flagged_count = high_count + medium_count
 
-            <div class="small-muted" style="margin-top:5px;">
-                Your current platform insights
-            </div>
+            st.metric(
+                "Total safety checks",
+                total_analyses
+            )
 
-            <hr>
+            st.metric(
+                "Messages requiring closer review",
+                flagged_count
+            )
 
-            <div style="font-size:13px;color:#bdc8e5;">
-                Total safety checks
-            </div>
+            st.metric(
+                "Website pattern checks",
+                total_urls
+            )
 
-            <div style="font-size:32px;font-weight:800;color:#ffffff;">
-                {total_analyses}
-            </div>
+        with st.container(border=True):
 
-            <hr>
+            st.subheader("✅ Quick Safety Checklist")
 
-            <div style="font-size:13px;color:#bdc8e5;">
-                Messages requiring closer review
-            </div>
-
-            <div style="font-size:28px;font-weight:800;color:#ffd479;">
-                {flagged_count}
-            </div>
-
-            <hr>
-
-            <div style="font-size:13px;color:#bdc8e5;">
-                Website pattern checks completed
-            </div>
-
-            <div style="font-size:28px;font-weight:800;color:#8cc9ff;">
-                {total_urls}
-            </div>
-
-        </div>
-        """, unsafe_allow_html=True)
-
-        st.markdown("""
-        <div class="glass-card">
-
-            <div style="font-size:19px;font-weight:800;">
-                ✅ Quick Safety Checklist
-            </div>
-
-            <div class="small-muted"
-                 style="line-height:2.2;margin-top:10px;">
-
-                🔐 Never share OTPs or passwords<br>
-                💳 Avoid unexpected job fees<br>
-                🌐 Verify official company websites<br>
-                📧 Check recruiter email addresses<br>
-                📄 Read offer letters carefully
-
-            </div>
-
-        </div>
-        """, unsafe_allow_html=True)
-
-    # RECENT ACTIVITY
+            st.markdown("""
+            - 🔐 Never share OTPs or passwords.
+            - 💳 Avoid unexpected job fees.
+            - 🌐 Verify official company websites.
+            - 📧 Check recruiter email addresses.
+            - 📄 Read offer letters carefully.
+            """)
 
     st.markdown(
-        "<div class='section-heading'>Recent Activity</div>",
+        '<div class="section-heading">Recent Activity</div>',
         unsafe_allow_html=True
     )
 
@@ -731,23 +678,20 @@ if page == t["dashboard"]:
             "No recent activity. Start by analyzing your first message."
         )
 
-    st.markdown("""
-    <div class="glass-card">
-        <div style="font-size:18px;font-weight:700;">
-            💡 ScamShield Safety Reminder
-        </div>
-        <p class="small-muted">
-            Never pay money to secure a job or internship without
-            independent verification. Never share OTPs, passwords,
-            or banking credentials with recruiters.
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
+    with st.container(border=True):
+
+        st.subheader("💡 ScamShield Safety Reminder")
+
+        st.write(
+            "Never pay money to secure a job or internship without "
+            "independent verification. Never share OTPs, passwords, "
+            "or banking credentials with recruiters."
+        )
 
 
-# =====================================================
-# MESSAGE ANALYZER
-# =====================================================
+# =========================================================
+# 10. MESSAGE ANALYZER
+# =========================================================
 
 elif page == t["analyzer"]:
 
@@ -756,10 +700,7 @@ elif page == t["analyzer"]:
         "Check job offers and internship messages for common scam warning signs."
     )
 
-    st.markdown(
-        "<div class='section-heading'>Enter Your Message</div>",
-        unsafe_allow_html=True
-    )
+    st.subheader("Enter Your Message")
 
     samples = {
         "Select a sample message": "",
@@ -819,11 +760,7 @@ elif page == t["analyzer"]:
             })
 
             st.markdown("---")
-
-            st.markdown(
-                "<div class='section-heading'>Analysis Result</div>",
-                unsafe_allow_html=True
-            )
+            st.subheader("Analysis Result")
 
             a, b = st.columns(2)
 
@@ -831,7 +768,6 @@ elif page == t["analyzer"]:
                 st.metric("Risk Score", f"{score}/100")
 
             with b:
-
                 st.markdown(
                     f"""
                     <div class="glass-card">
@@ -851,10 +787,9 @@ elif page == t["analyzer"]:
 
             if found:
 
-                st.markdown("### ⚠️ Warning Signs Detected")
+                st.subheader("⚠️ Warning Signs Detected")
 
                 for phrase, weight in found:
-
                     st.warning(
                         f"**{phrase.title()}** — Risk weight: {weight}"
                     )
@@ -865,8 +800,7 @@ elif page == t["analyzer"]:
                     "No listed warning keywords were detected."
                 )
 
-            st.markdown("### 💡 Recommendation")
-
+            st.subheader("💡 Recommendation")
             st.info(recommendation)
 
             report = f"""
@@ -902,9 +836,9 @@ Please independently verify every opportunity.
             )
 
 
-# =====================================================
-# WEBSITE SAFETY CHECKER
-# =====================================================
+# =========================================================
+# 11. WEBSITE SAFETY CHECKER
+# =========================================================
 
 elif page == t["website"]:
 
@@ -913,10 +847,7 @@ elif page == t["website"]:
         "Inspect website addresses for common suspicious URL patterns."
     )
 
-    st.markdown(
-        "<div class='section-heading'>Check a Website URL</div>",
-        unsafe_allow_html=True
-    )
+    st.subheader("Check a Website URL")
 
     url = st.text_input(
         "Enter website URL",
@@ -941,8 +872,7 @@ elif page == t["website"]:
             })
 
             st.markdown("---")
-
-            st.markdown("### Website Analysis Result")
+            st.subheader("Website Analysis Result")
 
             col1, col2 = st.columns(2)
 
@@ -968,21 +898,22 @@ elif page == t["website"]:
 
             st.progress(score / 100)
 
-            st.markdown("### ⚠️ Findings")
+            st.subheader("⚠️ Findings")
 
             for warning in warnings:
                 st.warning(warning)
 
             st.info(
-                "This tool only checks URL patterns. It does not open the "
-                "website, verify its owner, or check live malware and fraud "
-                "databases. A low score does not prove a website is safe."
+                "This tool only checks URL patterns. It does not open "
+                "the website, verify its owner, or check live malware "
+                "and fraud databases. A low score does not prove a "
+                "website is safe."
             )
 
 
-# =====================================================
-# SCAM AWARENESS ASSISTANT
-# =====================================================
+# =========================================================
+# 12. SCAM AWARENESS ASSISTANT
+# =========================================================
 
 elif page == t["assistant"]:
 
@@ -991,10 +922,7 @@ elif page == t["assistant"]:
         "Get simple guidance about common job, internship, and online recruitment scams."
     )
 
-    st.markdown(
-        "<div class='section-heading'>Ask a Safety Question</div>",
-        unsafe_allow_html=True
-    )
+    st.subheader("Ask a Safety Question")
 
     question = st.text_input(
         "Your question",
@@ -1071,12 +999,10 @@ elif page == t["assistant"]:
                     "through the appropriate official channel."
                 )
 
-            st.markdown("### 💬 Assistant Response")
+            st.subheader("💬 Assistant Response")
 
-            st.markdown(
-                f'<div class="glass-card">{answer}</div>',
-                unsafe_allow_html=True
-            )
+            with st.container(border=True):
+                st.write(answer)
 
     st.caption(
         "This is a predefined keyword-based awareness assistant, "
@@ -1084,9 +1010,9 @@ elif page == t["assistant"]:
     )
 
 
-# =====================================================
-# SAFETY TIPS
-# =====================================================
+# =========================================================
+# 13. SAFETY TIPS
+# =========================================================
 
 elif page == t["tips"]:
 
@@ -1101,30 +1027,37 @@ elif page == t["tips"]:
             "Be cautious of registration fees, processing fees, security "
             "deposits, and other unexpected payments."
         ),
+
         (
             "🔑 Protect Your OTP and Password",
             "Never share OTPs, passwords, UPI PINs, or banking credentials."
         ),
+
         (
             "🌐 Verify the Official Website",
             "Check the domain spelling and use the company's official careers page."
         ),
+
         (
             "📧 Check Recruiter Email Addresses",
             "Look carefully at the sender's email domain and verify the recruiter."
         ),
+
         (
             "📄 Read the Offer Carefully",
             "Check the job description, company details, selection process, and terms."
         ),
+
         (
             "📱 Be Careful with Messaging Apps",
             "Do not trust a job offer only because someone contacted you through WhatsApp or Telegram."
         ),
+
         (
             "🧾 Keep Evidence",
             "Save suspicious messages, emails, phone numbers, and payment requests."
         ),
+
         (
             "🚨 Report Suspected Cyber Fraud",
             "In India, you can report cyber financial fraud through the official "
@@ -1134,33 +1067,21 @@ elif page == t["tips"]:
 
     for title, description in tips:
 
-        st.markdown(f"""
-        <div class="glass-card">
-            <div style="font-size:17px;font-weight:700;">
-                {title}
-            </div>
-            <div class="small-muted" style="margin-top:8px;">
-                {description}
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
+        with st.container(border=True):
+            st.subheader(title)
+            st.write(description)
 
-    st.markdown("""
-    <div class="glass-card">
-        <div style="font-size:18px;font-weight:700;">
-            🛡️ Remember
-        </div>
-        <div class="small-muted" style="margin-top:8px;">
-            If an opportunity sounds too good to be true, pause and verify it
-            before sharing information or making payments.
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
+    with st.container(border=True):
+        st.subheader("🛡️ Remember")
+        st.write(
+            "If an opportunity sounds too good to be true, pause and verify it "
+            "before sharing information or making payments."
+        )
 
 
-# =====================================================
-# ANALYSIS HISTORY
-# =====================================================
+# =========================================================
+# 14. ANALYSIS HISTORY
+# =========================================================
 
 elif page == t["history"]:
 
@@ -1176,7 +1097,7 @@ elif page == t["history"]:
 
     with tab1:
 
-        st.markdown("### Message Analysis Records")
+        st.subheader("Message Analysis Records")
 
         if st.session_state.history:
 
@@ -1215,7 +1136,7 @@ elif page == t["history"]:
 
     with tab2:
 
-        st.markdown("### Website Analysis Records")
+        st.subheader("Website Analysis Records")
 
         if st.session_state.url_history:
 
@@ -1258,9 +1179,9 @@ elif page == t["history"]:
     )
 
 
-# =====================================================
-# ABOUT SCAMSHIELD
-# =====================================================
+# =========================================================
+# 15. ABOUT SCAMSHIELD
+# =========================================================
 
 elif page == t["about"]:
 
@@ -1269,96 +1190,78 @@ elif page == t["about"]:
         "Smart Job & Internship Safety Platform"
     )
 
-    st.markdown("""
-    <div class="glass-card">
+    with st.container(border=True):
 
-        <div style="font-size:21px;font-weight:800;">
-            🛡️ What is ScamShield?
-        </div>
+        st.subheader("🛡️ What is ScamShield?")
 
-        <p class="small-muted" style="line-height:1.8;">
-            ScamShield is a student-focused safety platform designed to help
-            job seekers and students identify common warning signs in suspicious
-            job offers, internship messages, and website addresses.
-        </p>
+        st.write(
+            "ScamShield is a student-focused safety platform designed "
+            "to help job seekers and students identify common warning "
+            "signs in suspicious job offers, internship messages, "
+            "and website addresses."
+        )
 
-    </div>
+    with st.container(border=True):
 
-    <div class="glass-card">
+        st.subheader("✨ Key Features")
 
-        <div style="font-size:19px;font-weight:700;">
-            ✨ Key Features
-        </div>
+        st.markdown("""
+        - Job and internship message analysis
+        - Suspicious website URL pattern checking
+        - Scam awareness assistant
+        - Online safety tips
+        - Analysis history and downloadable reports
+        - English, Hindi, and Telugu navigation options
+        - Interactive dashboard and risk overview
+        """)
 
-        <ul class="small-muted" style="line-height:2;">
-            <li>Job and internship message analysis</li>
-            <li>Suspicious website URL pattern checking</li>
-            <li>Scam awareness assistant</li>
-            <li>Online safety tips</li>
-            <li>Analysis history and downloadable reports</li>
-            <li>English, Hindi, and Telugu navigation options</li>
-            <li>Interactive dashboard and risk overview</li>
-        </ul>
+    with st.container(border=True):
 
-    </div>
+        st.subheader("⚙️ Technology Used")
 
-    <div class="glass-card">
+        st.markdown("""
+        - Python
+        - Streamlit
+        - Regular Expressions
+        - Pandas
+        - HTML and CSS
+        """)
 
-        <div style="font-size:19px;font-weight:700;">
-            ⚙️ Technology Used
-        </div>
+    with st.container(border=True):
 
-        <p class="small-muted" style="line-height:2;">
-            Python<br>
-            Streamlit<br>
-            Regular Expressions<br>
-            Pandas<br>
-            HTML and CSS
-        </p>
+        st.subheader("🎯 Project Objective")
 
-    </div>
+        st.write(
+            "To improve awareness of online recruitment scams and "
+            "encourage students to verify job and internship opportunities "
+            "before sharing personal information or making payments."
+        )
 
-    <div class="glass-card">
+    with st.container(border=True):
 
-        <div style="font-size:19px;font-weight:700;">
-            🎯 Project Objective
-        </div>
+        st.subheader("⚠️ Important Disclaimer")
 
-        <p class="small-muted" style="line-height:1.8;">
-            To improve awareness of online recruitment scams and encourage
-            students to verify job and internship opportunities before
-            sharing personal information or making payments.
-        </p>
-
-    </div>
-
-    <div class="glass-card">
-
-        <div style="font-size:19px;font-weight:700;">
-            ⚠️ Important Disclaimer
-        </div>
-
-        <p class="small-muted" style="line-height:1.8;">
-            ScamShield is an educational prototype. Its message analyzer uses
-            predefined keywords and rules. Its website checker inspects URL
-            patterns only, and its awareness assistant uses predefined
-            responses. These tools do not guarantee that a message, company,
-            or website is genuine or fraudulent. Always verify independently.
-        </p>
-
-    </div>
-    """, unsafe_allow_html=True)
+        st.write(
+            "ScamShield is an educational prototype. Its message analyzer "
+            "uses predefined keywords and rules. Its website checker inspects "
+            "URL patterns only, and its awareness assistant uses predefined "
+            "responses. These tools do not guarantee that a message, company, "
+            "or website is genuine or fraudulent. Always verify independently."
+        )
 
 
-# =====================================================
-# FOOTER
-# =====================================================
+# =========================================================
+# 16. FOOTER
+# =========================================================
 
 st.markdown("---")
 
-st.markdown("""
-<div style="text-align:center;color:#aebbe0;font-size:12px;padding:10px;">
-    🛡️ ScamShield 5.1 | Smart Job & Internship Safety Platform<br>
-    Stay Alert • Verify First • Stay Safe
-</div>
-""", unsafe_allow_html=True)
+st.markdown(
+    """
+    <div style="text-align:center;color:#aebbe0;font-size:12px;padding:10px;">
+        🛡️ ScamShield 5.2 | Smart Job & Internship Safety Platform<br>
+        Stay Alert • Verify First • Stay Safe
+    </div>
+    """,
+    unsafe_allow_html=True
+)
