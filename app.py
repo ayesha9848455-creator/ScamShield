@@ -1,952 +1,1149 @@
 import streamlit as st
 import re
 import ipaddress
+import pandas as pd
 from urllib.parse import urlparse
 from datetime import datetime
-from collections import Counter
 
-# ==========================================
-# 1. PAGE CONFIGURATION
-# ==========================================
+# =========================================================
+# PAGE CONFIGURATION
+# =========================================================
 
 st.set_page_config(
-    page_title="ScamShield 5.0",
+    page_title="ScamShield | Job & Internship Safety",
     page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# ==========================================
-# 2. CUSTOM CSS
-# ==========================================
+# =========================================================
+# GLASSMORPHISM DESIGN
+# =========================================================
 
 st.markdown("""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+html, body, [class*="css"] {
+    font-family: 'Inter', sans-serif;
+}
+
 .stApp {
-    background-color: #f3f6fb;
+    background:
+        radial-gradient(circle at 10% 10%, #263b72 0%, transparent 35%),
+        radial-gradient(circle at 90% 80%, #49346e 0%, transparent 35%),
+        linear-gradient(135deg, #10182f 0%, #17213d 50%, #111a32 100%);
+    color: #f4f6ff;
 }
+
+header[data-testid="stHeader"] {
+    background: rgba(15, 23, 42, 0.25);
+}
+
+section[data-testid="stSidebar"] {
+    background: rgba(15, 23, 42, 0.88);
+    border-right: 1px solid rgba(255,255,255,0.12);
+}
+
+section[data-testid="stSidebar"] * {
+    color: #eef2ff;
+}
+
 .block-container {
-    max-width: 1250px;
-    padding-top: 1.5rem;
+    padding-top: 2rem;
+    padding-bottom: 3rem;
 }
-.hero {
-    background: linear-gradient(120deg, #101f3c, #1765a5);
-    padding: 30px;
+
+.glass-card {
+    background: rgba(255,255,255,0.075);
+    border: 1px solid rgba(255,255,255,0.15);
     border-radius: 18px;
-    color: white;
-    margin-bottom: 22px;
+    padding: 22px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+    margin-bottom: 16px;
 }
-.hero h1 {
-    color: white;
-    font-size: 42px;
+
+.hero-card {
+    background: linear-gradient(
+        120deg,
+        rgba(76, 110, 245, 0.28),
+        rgba(160, 92, 255, 0.16)
+    );
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 24px;
+    padding: 30px;
+    margin-bottom: 25px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.22);
+}
+
+.hero-title {
+    font-size: 34px;
     font-weight: 800;
+    color: #ffffff;
+    margin-bottom: 8px;
 }
-.hero p {
-    color: #dcecff;
+
+.hero-subtitle {
+    color: #d5ddf7;
+    font-size: 15px;
+    line-height: 1.7;
 }
-div[data-testid="stMetric"] {
-    background: white;
-    padding: 17px;
-    border-radius: 12px;
-    border: 1px solid #e2e8f0;
-}
-div.stButton > button {
-    border-radius: 9px;
-    font-weight: 600;
-    min-height: 42px;
-}
-.footer {
-    text-align: center;
-    color: #64748b;
+
+.metric-card {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 18px;
     padding: 20px;
+    min-height: 125px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.16);
+}
+
+.metric-icon {
+    font-size: 25px;
+}
+
+.metric-label {
+    color: #c4cce5;
+    font-size: 13px;
+    margin-top: 10px;
+}
+
+.metric-value {
+    color: #ffffff;
+    font-size: 29px;
+    font-weight: 800;
+    margin-top: 3px;
+}
+
+.section-heading {
+    font-size: 22px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 12px 0 16px 0;
+}
+
+.small-muted {
+    color: #bdc8e5;
+    font-size: 13px;
+}
+
+.status-safe {
+    color: #75e6b1;
+    font-weight: 700;
+}
+
+.status-medium {
+    color: #ffd479;
+    font-weight: 700;
+}
+
+.status-high {
+    color: #ff8d9b;
+    font-weight: 700;
+}
+
+div.stButton > button {
+    background: linear-gradient(110deg, #5478ff, #9568ff);
+    color: white;
+    border: 0;
+    border-radius: 10px;
+    padding: 0.55rem 1.2rem;
+    font-weight: 700;
+    transition: 0.2s ease;
+}
+
+div.stButton > button:hover {
+    background: linear-gradient(110deg, #6b8aff, #a77cff);
+    color: white;
+    border: 0;
+    transform: translateY(-1px);
+}
+
+.stTextArea textarea, .stTextInput input {
+    background: rgba(255,255,255,0.08) !important;
+    color: white !important;
+    border: 1px solid rgba(255,255,255,0.18) !important;
+    border-radius: 10px !important;
+}
+
+.stSelectbox div[data-baseweb="select"] > div {
+    background: rgba(255,255,255,0.08);
+    color: white;
+    border-radius: 10px;
+}
+
+.stTabs [data-baseweb="tab-list"] {
+    gap: 8px;
+}
+
+.stTabs [data-baseweb="tab"] {
+    background: rgba(255,255,255,0.06);
+    border-radius: 8px;
+    color: white;
+}
+
+hr {
+    border-color: rgba(255,255,255,0.15);
+}
+
+footer {
+    visibility: hidden;
 }
 </style>
 """, unsafe_allow_html=True)
 
-# ==========================================
-# 3. LANGUAGE SUPPORT
-# ==========================================
+
+# =========================================================
+# SESSION STATE
+# =========================================================
+
+if "history" not in st.session_state:
+    st.session_state.history = []
+
+if "url_history" not in st.session_state:
+    st.session_state.url_history = []
+
+
+# =========================================================
+# LANGUAGE SETTINGS
+# =========================================================
 
 translations = {
     "English": {
         "dashboard": "Dashboard",
         "analyzer": "Message Analyzer",
-        "url": "Website Safety Checker",
+        "website": "Website Safety Checker",
         "assistant": "Scam Awareness Assistant",
         "tips": "Safety Tips",
         "history": "Analysis History",
-        "about": "About ScamShield",
-        "welcome": "Smart Job & Internship Safety Platform",
-        "description": "Identify suspicious recruitment messages before sharing money or personal information.",
-        "analyze": "Analyze Job Message",
-        "paste": "Paste your job or internship description:",
-        "results": "Detection Results",
-        "score": "Risk Score",
-        "level": "Risk Level",
-        "warnings": "Warning Signs",
-        "high": "HIGH RISK",
-        "medium": "MEDIUM RISK",
-        "low": "LOW RISK"
+        "about": "About ScamShield"
     },
     "Hindi": {
         "dashboard": "डैशबोर्ड",
-        "analyzer": "संदेश विश्लेषक",
-        "url": "वेबसाइट सुरक्षा जांच",
-        "assistant": "घोटाला जागरूकता सहायक",
+        "analyzer": "मैसेज विश्लेषक",
+        "website": "वेबसाइट सुरक्षा जांच",
+        "assistant": "स्कैम जागरूकता सहायक",
         "tips": "सुरक्षा सुझाव",
         "history": "विश्लेषण इतिहास",
-        "about": "ScamShield के बारे में",
-        "welcome": "स्मार्ट नौकरी और इंटर्नशिप सुरक्षा प्लेटफॉर्म",
-        "description": "पैसे या व्यक्तिगत जानकारी साझा करने से पहले संदिग्ध भर्ती संदेशों की जांच करें।",
-        "analyze": "नौकरी संदेश जांचें",
-        "paste": "नौकरी या इंटर्नशिप का विवरण पेस्ट करें:",
-        "results": "जांच के परिणाम",
-        "score": "जोखिम स्कोर",
-        "level": "जोखिम स्तर",
-        "warnings": "चेतावनी संकेत",
-        "high": "उच्च जोखिम",
-        "medium": "मध्यम जोखिम",
-        "low": "कम जोखिम"
+        "about": "ScamShield के बारे में"
     },
     "Telugu": {
         "dashboard": "డాష్‌బోర్డ్",
-        "analyzer": "సందేశ విశ్లేషణ",
-        "url": "వెబ్‌సైట్ భద్రత తనిఖీ",
+        "analyzer": "మెసేజ్ విశ్లేషణ",
+        "website": "వెబ్‌సైట్ భద్రత తనిఖీ",
         "assistant": "స్కామ్ అవగాహన సహాయకుడు",
         "tips": "భద్రతా సూచనలు",
         "history": "విశ్లేషణ చరిత్ర",
-        "about": "ScamShield గురించి",
-        "welcome": "ఉద్యోగ మరియు ఇంటర్న్‌షిప్ భద్రతా వేదిక",
-        "description": "డబ్బు లేదా వ్యక్తిగత సమాచారాన్ని పంచుకునే ముందు అనుమానాస్పద ఉద్యోగ సందేశాలను తనిఖీ చేయండి.",
-        "analyze": "ఉద్యోగ సందేశాన్ని విశ్లేషించండి",
-        "paste": "మీ ఉద్యోగ లేదా ఇంటర్న్‌షిప్ వివరాలను ఇక్కడ పేస్ట్ చేయండి:",
-        "results": "విశ్లేషణ ఫలితాలు",
-        "score": "రిస్క్ స్కోర్",
-        "level": "రిస్క్ స్థాయి",
-        "warnings": "హెచ్చరిక సంకేతాలు",
-        "high": "అధిక ప్రమాదం",
-        "medium": "మధ్యస్థ ప్రమాదం",
-        "low": "తక్కువ ప్రమాదం"
+        "about": "ScamShield గురించి"
     }
 }
 
-# ==========================================
-# 4. SESSION STATE
-# ==========================================
 
-if "history" not in st.session_state:
-    st.session_state.history = []
-
-if "analysis" not in st.session_state:
-    st.session_state.analysis = None
-
-if "job_message" not in st.session_state:
-    st.session_state.job_message = ""
-
-if "url_result" not in st.session_state:
-    st.session_state.url_result = None
-
-# ==========================================
-# 5. DETECTION DATABASE
-# ==========================================
+# =========================================================
+# SCAM DETECTION RULES
+# =========================================================
 
 signals = {
-    "registration fee": ("Registration Fee Request", 25),
-    "registration charges": ("Registration Charges", 25),
-    "processing fee": ("Processing Fee Request", 25),
-    "security deposit": ("Security Deposit Request", 25),
-    "refundable deposit": ("Refundable Deposit Request", 25),
-    "training fee": ("Training Fee Request", 20),
-    "pay to apply": ("Payment Required to Apply", 25),
-    "urgent payment": ("Urgent Payment Pressure", 25),
-    "guaranteed job": ("Guaranteed Job Promise", 20),
-    "no interview": ("No Interview Recruitment", 20),
-    "without interview": ("Selection Without Interview", 20),
-    "offer letter immediately": ("Immediate Offer Letter Promise", 15),
-    "share your otp": ("OTP Sharing Request", 25),
-    "send otp": ("OTP Sharing Request", 25),
-    "share your password": ("Password Sharing Request", 25),
-    "bank details": ("Bank Details Request", 15),
-    "personal bank account": ("Personal Bank Account Request", 20),
-    "limited time offer": ("Artificial Time Pressure", 10),
-    "earn money instantly": ("Unrealistic Earning Promise", 15),
-    "whatsapp only": ("WhatsApp-Only Recruitment", 10),
-    "pay now": ("Immediate Payment Pressure", 25),
-    "joining fee": ("Joining Fee Request", 25),
-    "act immediately": ("Urgent Action Pressure", 10),
-    "job guaranteed": ("Guaranteed Job Promise", 20),
-    "pay registration": ("Registration Payment Request", 25),
-    "account password": ("Password Request", 25),
-    "credit card details": ("Card Details Request", 25),
-    "selected without interview": ("Suspicious Selection Promise", 20),
-    "send money": ("Money Transfer Request", 25),
-    "instant selection": ("Instant Selection Promise", 15),
-    "telegram only": ("Telegram-Only Recruitment", 10),
-    "crypto payment": ("Cryptocurrency Payment Request", 25),
-    "gift card": ("Gift Card Payment Request", 25),
-    "pay for training": ("Paid Training Requirement", 20),
-    "guaranteed selection": ("Guaranteed Selection Promise", 20)
+    "registration fee": 25,
+    "processing fee": 25,
+    "security deposit": 25,
+    "training fee": 20,
+    "pay now": 20,
+    "guaranteed job": 20,
+    "no interview": 20,
+    "limited time": 10,
+    "urgent": 10,
+    "whatsapp only": 10,
+    "whatsapp": 5,
+    "otp": 25,
+    "password": 25,
+    "bank details": 25,
+    "upi": 15,
+    "click here": 10,
+    "offer letter immediately": 20,
+    "selected without interview": 20,
+    "refundable fee": 20,
+    "personal details": 10
 }
 
-samples = {
-    "🔴 Suspicious Internship": """
-    Congratulations! You are selected for an internship.
-    Pay a registration fee of 2999 immediately.
-    No interview required.
-    Pay now to guarantee your job.
-    """,
-    "🔴 Fake Job Offer": """
-    Guaranteed job available.
-    Pay a processing fee immediately.
-    Your offer letter will be provided instantly.
-    No interview required.
-    """,
-    "🟠 WhatsApp Recruitment": """
-    Urgent! Limited time offer.
-    Contact us through WhatsApp only.
-    Pay registration charges to confirm your position.
-    """,
-    "🟢 Normal Internship": """
-    ABC Technologies invites candidates to apply for
-    a Software Developer internship.
-
-    Submit your resume through the official company
-    careers portal. Shortlisted candidates will attend
-    an interview. No application fee is required.
-    """
-}
-
-# ==========================================
-# 6. MESSAGE ANALYSIS FUNCTION
-# ==========================================
 
 def analyze_message(message):
-    text = re.sub(r"\s+", " ", message.lower())
-    found = {}
+    """Rule-based message analysis prototype."""
 
-    for phrase, details in signals.items():
-        pattern = r"(?<!\w)" + re.escape(phrase) + r"(?!\w)"
-        if re.search(pattern, text):
-            found[phrase] = {
-                "description": details[0],
-                "weight": details[1]
-            }
+    text = message.lower()
+    score = 0
+    found_signals = []
 
-    score = min(100, sum(x["weight"] for x in found.values()))
+    for phrase, weight in signals.items():
+        if phrase in text:
+            score += weight
+            found_signals.append((phrase, weight))
+
+    score = min(score, 100)
 
     if score >= 50:
-        level = "HIGH RISK"
-        explanation = (
-            "Multiple suspicious warning signs were detected. "
-            "Avoid payments and protect your personal information."
+        risk = "High Risk"
+        recommendation = (
+            "Do not pay money or share personal information. "
+            "Verify the company through its official website."
         )
     elif score >= 25:
-        level = "MEDIUM RISK"
-        explanation = (
-            "Some suspicious warning signs were detected. "
-            "Verify the employer carefully."
+        risk = "Medium Risk"
+        recommendation = (
+            "Be careful. Verify the recruiter, company details, "
+            "and job description before proceeding."
         )
     else:
-        level = "LOW RISK"
-        explanation = (
-            "No major warning signs from the current keyword "
-            "database were detected. This does not prove the "
-            "opportunity is genuine."
+        risk = "Low Risk"
+        recommendation = (
+            "No major warning keywords were detected. "
+            "Still verify the opportunity independently."
         )
 
-    return {
-        "score": score,
-        "level": level,
-        "found": found,
-        "explanation": explanation,
-        "date": datetime.now().strftime("%d-%m-%Y %H:%M:%S")
-    }
+    return score, risk, found_signals, recommendation
 
-# ==========================================
-# 7. WEBSITE URL CHECKER
-# ==========================================
 
-shorteners = [
-    "bit.ly", "tinyurl.com", "t.co",
-    "shorturl.at", "is.gd", "cutt.ly"
-]
+# =========================================================
+# WEBSITE URL CHECKER
+# =========================================================
 
-suspicious_terms = [
-    "free-money", "instant-job", "job-guarantee",
-    "claim-prize", "login-verify", "account-update"
-]
+def check_url(url):
+    """Checks suspicious URL patterns. Does not visit the website."""
 
-def check_url(address):
-    address = address.strip()
+    score = 0
+    warnings = []
 
-    if not address:
-        return None
+    original_url = url.strip()
 
-    if not re.match(r"^https?://", address, re.I):
-        address = "https://" + address
+    if not original_url:
+        return 0, "No URL", ["Please enter a website URL."]
+
+    if not re.match(r"^https?://", original_url, re.IGNORECASE):
+        original_url = "https://" + original_url
 
     try:
-        parsed = urlparse(address)
-        host = parsed.hostname
+        parsed = urlparse(original_url)
+        domain = parsed.hostname
 
-        if not host:
-            return {
-                "score": 100,
-                "findings": ["Invalid website address"],
-                "status": "HIGH RISK"
-            }
-
-        findings = []
-        score = 0
+        if not domain:
+            return 0, "Invalid URL", ["The URL format appears invalid."]
 
         if parsed.scheme != "https":
-            findings.append("Website does not use HTTPS")
-            score += 20
+            score += 15
+            warnings.append("Website does not use HTTPS.")
 
-        if host.lower() in shorteners:
-            findings.append("URL uses a shortened link")
-            score += 25
+        if len(original_url) > 100:
+            score += 10
+            warnings.append("Unusually long URL.")
+
+        if "@" in original_url:
+            score += 20
+            warnings.append("URL contains an @ symbol.")
+
+        if domain.startswith("xn--") or ".xn--" in domain:
+            score += 20
+            warnings.append("Domain uses punycode encoding.")
 
         try:
-            ipaddress.ip_address(host)
-            findings.append("Website uses a direct IP address")
-            score += 35
+            ipaddress.ip_address(domain)
+            score += 25
+            warnings.append("Website uses an IP address instead of a normal domain.")
         except ValueError:
             pass
 
-        if "xn--" in host.lower():
-            findings.append("Website uses an internationalized domain")
-            score += 20
-
-        if host.count("-") >= 3:
-            findings.append("Domain contains several hyphens")
-            score += 15
-
-        if len(host) > 45:
-            findings.append("Unusually long domain name")
+        if domain.count("-") >= 3:
             score += 10
+            warnings.append("Domain contains many hyphens.")
 
-        for term in suspicious_terms:
-            if term in address.lower():
-                findings.append("Suspicious URL keyword: " + term)
-                score += 15
+        if re.search(r"\d{5,}", domain):
+            score += 10
+            warnings.append("Domain contains an unusually long number sequence.")
+
+        suspicious_words = [
+            "login", "verify", "free", "bonus",
+            "prize", "secure-update", "claim",
+            "urgent", "account-confirm"
+        ]
+
+        for word in suspicious_words:
+            if word in original_url.lower():
+                score += 10
+                warnings.append(f"Suspicious keyword found: {word}")
+                break
 
         score = min(score, 100)
 
         if score >= 50:
-            status = "HIGH RISK"
-        elif score >= 20:
-            status = "MEDIUM RISK"
+            result = "High Risk"
+        elif score >= 25:
+            result = "Medium Risk"
         else:
-            status = "LOW RISK"
+            result = "Low Risk"
 
-        if not findings:
-            findings.append("No listed suspicious URL patterns detected")
+        if not warnings:
+            warnings.append("No common suspicious URL patterns were detected.")
 
-        return {
-            "score": score,
-            "findings": findings,
-            "status": status,
-            "url": address
-        }
+        return score, result, warnings
 
     except Exception:
-        return {
-            "score": 100,
-            "findings": ["Unable to parse this URL"],
-            "status": "HIGH RISK"
-        }
+        return 0, "Invalid URL", ["Unable to analyze this URL format."]
 
-# ==========================================
-# 8. CHATBOT KNOWLEDGE BASE
-# ==========================================
 
-def chatbot_reply(question):
-    q = question.lower()
-
-    if any(word in q for word in ["fee", "payment", "money", "pay"]):
-        return (
-            "Be very careful if a recruiter asks for registration, "
-            "processing, security deposit or joining fees. Verify "
-            "the company independently before paying anything."
-        )
-
-    if any(word in q for word in ["otp", "password", "bank", "account"]):
-        return (
-            "Never share OTPs, passwords, PINs or banking credentials "
-            "with a recruiter. Genuine recruitment should not require "
-            "your account password or OTP."
-        )
-
-    if any(word in q for word in ["internship", "job", "offer"]):
-        return (
-            "Check the official company careers page, recruiter email "
-            "domain, job description and selection process. Be cautious "
-            "of guaranteed offers without proper screening."
-        )
-
-    if any(word in q for word in ["whatsapp", "telegram", "message"]):
-        return (
-            "Do not trust a job offer only because it arrives through "
-            "WhatsApp or Telegram. Independently verify the employer "
-            "using its official website and contact details."
-        )
-
-    if any(word in q for word in ["report", "complaint", "cybercrime"]):
-        return (
-            "In India, you can report suspected cyber financial fraud "
-            "through the official National Cyber Crime Reporting Portal "
-            "at cybercrime.gov.in. For financial cyber fraud, the "
-            "1930 helpline may also be used."
-        )
-
-    if any(word in q for word in ["genuine", "real", "safe", "verify"]):
-        return (
-            "Check the company's official website, recruiter email "
-            "address, business details and job listing. A low ScamShield "
-            "score does not confirm that an opportunity is genuine."
-        )
-
-    return (
-        "I can help with job scams, internship fees, suspicious links, "
-        "OTP safety, fake offer letters and reporting fraud. "
-        "Please ask me about one of these topics."
-    )
-
-# ==========================================
-# 9. HEADER
-# ==========================================
-
-st.markdown("""
-<div class="hero">
-    <h1>🛡️ ScamShield 5.0</h1>
-    <p><b>Smart Job & Internship Safety Platform</b></p>
-    <p>Identify suspicious recruitment messages before sharing
-    money or personal information.</p>
-</div>
-""", unsafe_allow_html=True)
-
-# ==========================================
-# 10. SIDEBAR
-# ==========================================
+# =========================================================
+# SIDEBAR NAVIGATION
+# =========================================================
 
 with st.sidebar:
-    st.markdown("# 🛡️ ScamShield")
-    st.caption("JOB SAFETY DASHBOARD")
-    st.divider()
+    st.markdown("""
+    <div style="text-align:center; padding:15px 5px 22px 5px;">
+        <div style="font-size:48px;">🛡️</div>
+        <div style="font-size:25px;font-weight:800;color:white;">
+            ScamShield
+        </div>
+        <div style="font-size:12px;color:#aebbe0;">
+            Smart Job & Internship Safety
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("---")
 
     language = st.selectbox(
-        "🌐 Select Language",
+        "🌐 Language",
         ["English", "Hindi", "Telugu"]
     )
 
-    tr = translations[language]
+    t = translations[language]
 
     page_options = [
-        ("📊", "Dashboard", tr["dashboard"]),
-        ("🔍", "Message Analyzer", tr["analyzer"]),
-        ("🔗", "Website Safety Checker", tr["url"]),
-        ("🤖", "Scam Awareness Assistant", tr["assistant"]),
-        ("💡", "Safety Tips", tr["tips"]),
-        ("📜", "Analysis History", tr["history"]),
-        ("ℹ️", "About ScamShield", tr["about"])
+        t["dashboard"],
+        t["analyzer"],
+        t["website"],
+        t["assistant"],
+        t["tips"],
+        t["history"],
+        t["about"]
     ]
 
-    selected = st.radio(
+    page = st.radio(
         "Navigation",
-        [x[2] for x in page_options],
+        page_options,
         label_visibility="collapsed"
     )
 
-    page = next(x[1] for x in page_options if x[2] == selected)
+    st.markdown("---")
+    st.markdown(
+        "<div class='small-muted'>"
+        "Your digital safety companion.<br><br>"
+        "Version 5.0"
+        "</div>",
+        unsafe_allow_html=True
+    )
 
-    st.divider()
-    st.markdown("### Project Information")
-    st.write("🎓 Student Mini Project")
-    st.write("🐍 Python")
-    st.write("⚡ Streamlit")
-    st.write("🔎 Rule-Based Detection")
-    st.divider()
-    st.caption("ScamShield Version 5.0")
 
-# ==========================================
-# 11. DASHBOARD
-# ==========================================
+# =========================================================
+# COMMON HEADER
+# =========================================================
 
-if page == "Dashboard":
+def show_hero(title, subtitle):
+    st.markdown(f"""
+    <div class="hero-card">
+        <div class="hero-title">{title}</div>
+        <div class="hero-subtitle">{subtitle}</div>
+    </div>
+    """, unsafe_allow_html=True)
 
-    st.subheader("📊 ScamShield Dashboard")
-    st.write("Overview of your recruitment message analysis.")
 
-    history = st.session_state.history
+def metric_card(icon, label, value):
+    st.markdown(f"""
+    <div class="metric-card">
+        <div class="metric-icon">{icon}</div>
+        <div class="metric-label">{label}</div>
+        <div class="metric-value">{value}</div>
+    </div>
+    """, unsafe_allow_html=True)
 
-    total = len(history)
-    high = sum(x["level"] == "HIGH RISK" for x in history)
-    medium = sum(x["level"] == "MEDIUM RISK" for x in history)
-    low = sum(x["level"] == "LOW RISK" for x in history)
+
+def risk_color(risk):
+    if risk == "High Risk":
+        return "status-high"
+    elif risk == "Medium Risk":
+        return "status-medium"
+    return "status-safe"
+
+
+# =========================================================
+# DASHBOARD
+# =========================================================
+
+if page == t["dashboard"]:
+
+    show_hero(
+        "🛡️ ScamShield Dashboard",
+        "Your smart workspace for identifying suspicious job offers, "
+        "internship messages, and website patterns."
+    )
+
+    message_history = st.session_state.history
+    url_history = st.session_state.url_history
+
+    total_messages = len(message_history)
+    total_urls = len(url_history)
+    total_analyses = total_messages + total_urls
+
+    high_count = sum(
+        1 for item in message_history
+        if item["risk"] == "High Risk"
+    )
+
+    medium_count = sum(
+        1 for item in message_history
+        if item["risk"] == "Medium Risk"
+    )
+
+    low_count = sum(
+        1 for item in message_history
+        if item["risk"] == "Low Risk"
+    )
+
+    st.markdown("<div class='section-heading'>Overview</div>",
+                unsafe_allow_html=True)
 
     c1, c2, c3, c4 = st.columns(4)
 
-    c1.metric("Total Analyzed", total)
-    c2.metric("🔴 High Risk", high)
-    c3.metric("🟠 Medium Risk", medium)
-    c4.metric("🟢 Low Risk", low)
+    with c1:
+        metric_card("🔍", "Total Analyses", total_analyses)
 
-    st.divider()
-    st.subheader("📈 Risk Distribution")
+    with c2:
+        metric_card("📩", "Messages Checked", total_messages)
 
-    if total > 0:
-        st.bar_chart({
-            "Number of Messages": {
-                "High Risk": high,
-                "Medium Risk": medium,
-                "Low Risk": low
+    with c3:
+        metric_card("🌐", "URLs Checked", total_urls)
+
+    with c4:
+        metric_card("🚨", "High-Risk Messages", high_count)
+
+    st.markdown("<br>", unsafe_allow_html=True)
+
+    left, right = st.columns([1.15, 0.85])
+
+    with left:
+        st.markdown("""
+        <div class="glass-card">
+            <div style="font-size:19px;font-weight:700;">
+                📊 Message Risk Overview
+            </div>
+            <div class="small-muted">
+                Distribution of message analysis results
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        chart_data = pd.DataFrame({
+            "Risk Level": ["High Risk", "Medium Risk", "Low Risk"],
+            "Messages": [high_count, medium_count, low_count]
+        }).set_index("Risk Level")
+
+        st.bar_chart(chart_data)
+
+    with right:
+        st.markdown("""
+        <div class="glass-card">
+            <div style="font-size:19px;font-weight:700;">
+                📌 Safety Snapshot
+            </div>
+            <div class="small-muted">
+                Your current analysis summary
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        st.markdown(f"""
+        <div class="glass-card">
+            <div style="font-size:14px;color:#c4cce5;">High Risk</div>
+            <div style="font-size:27px;font-weight:800;color:#ff8d9b;">
+                {high_count}
+            </div>
+            <div class="small-muted">Messages requiring extra caution</div>
+        </div>
+        <div class="glass-card">
+            <div style="font-size:14px;color:#c4cce5;">Medium Risk</div>
+            <div style="font-size:27px;font-weight:800;color:#ffd479;">
+                {medium_count}
+            </div>
+            <div class="small-muted">Messages requiring verification</div>
+        </div>
+        <div class="glass-card">
+            <div style="font-size:14px;color:#c4cce5;">Low Risk</div>
+            <div style="font-size:27px;font-weight:800;color:#75e6b1;">
+                {low_count}
+            </div>
+            <div class="small-muted">No major warning keywords detected</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    st.markdown("<div class='section-heading'>Recent Activity</div>",
+                unsafe_allow_html=True)
+
+    if message_history:
+        recent = message_history[-5:][::-1]
+
+        recent_df = pd.DataFrame([
+            {
+                "Date & Time": item["time"],
+                "Message": item["message"][:55] + (
+                    "..." if len(item["message"]) > 55 else ""
+                ),
+                "Risk": item["risk"],
+                "Score": item["score"]
             }
-        })
+            for item in recent
+        ])
 
-        average = sum(x["score"] for x in history) / total
-        st.metric("Average Risk Score", f"{average:.1f}/100")
+        st.dataframe(
+            recent_df,
+            use_container_width=True,
+            hide_index=True
+        )
     else:
-        st.info("No messages analyzed yet. Visit Message Analyzer to begin.")
+        st.info("No message analyses yet. Visit Message Analyzer to get started.")
 
-    st.divider()
-    st.subheader("🕒 Recent Analysis")
+    st.markdown("""
+    <div class="glass-card">
+        <div style="font-size:18px;font-weight:700;">
+            💡 ScamShield Safety Reminder
+        </div>
+        <p class="small-muted">
+            Never pay money to secure a job or internship without independent
+            verification. Never share OTPs, passwords, or banking credentials
+            with recruiters.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
 
-    if history:
-        for item in reversed(history[-5:]):
-            with st.container(border=True):
-                st.write("**" + item["level"] + "**")
-                st.write("Risk Score:", str(item["score"]) + "/100")
-                st.caption(item["date"])
-    else:
-        st.info("Your analysis history will appear here.")
 
-# ==========================================
-# 12. MESSAGE ANALYZER
-# ==========================================
+# =========================================================
+# MESSAGE ANALYZER
+# =========================================================
 
-elif page == "Message Analyzer":
+elif page == t["analyzer"]:
 
-    st.subheader("🔍 " + tr["analyzer"])
-    st.write(tr["description"])
-
-    st.divider()
-    st.markdown("### Try a Sample Message")
-
-    sample_choice = st.selectbox(
-        "Choose a sample",
-        ["Select a sample"] + list(samples.keys())
+    show_hero(
+        "📩 Message Analyzer",
+        "Check job offers and internship messages for common scam warning signs."
     )
 
-    col1, col2 = st.columns(2)
+    st.markdown("<div class='section-heading'>Enter Your Message</div>",
+                unsafe_allow_html=True)
 
-    with col1:
-        if st.button("📋 Load Sample", use_container_width=True):
-            if sample_choice != "Select a sample":
-                st.session_state.job_message = samples[sample_choice]
-                st.session_state.analysis = None
-                st.rerun()
-            else:
-                st.warning("Please select a sample first.")
+    samples = {
+        "Select a sample message": "",
+        "Suspicious Internship": (
+            "Congratulations! You are selected for an internship. "
+            "Pay registration fee 2999 now. No interview required. "
+            "Limited time offer."
+        ),
+        "Fake Job Offer": (
+            "You are selected for the job. Pay processing fee to receive "
+            "your offer letter immediately. Guaranteed job."
+        ),
+        "WhatsApp Recruitment": (
+            "Urgent! Apply now through WhatsApp only. "
+            "Pay a registration fee to confirm your position."
+        ),
+        "Normal Internship": (
+            "Thank you for applying for our internship. "
+            "Please visit our official careers portal for details. "
+            "The selection process includes an interview. "
+            "There is no application fee."
+        )
+    }
 
-    with col2:
-        if st.button("🗑️ Clear Message", use_container_width=True):
-            st.session_state.job_message = ""
-            st.session_state.analysis = None
-            st.rerun()
+    selected_sample = st.selectbox(
+        "Try a sample message",
+        list(samples.keys())
+    )
 
     message = st.text_area(
-        tr["paste"],
-        key="job_message",
+        "Paste the job or internship message here",
+        value=samples[selected_sample],
         height=180,
-        placeholder="Paste the complete recruitment message here..."
+        placeholder="Paste your message here..."
     )
 
-    if st.button(
-        "🔎 " + tr["analyze"],
-        type="primary",
-        use_container_width=True
-    ):
+    if st.button("🔍 Analyze Message", use_container_width=True):
+
         if not message.strip():
-            st.warning("Please enter a job description.")
-            st.session_state.analysis = None
+            st.warning("Please enter a message first.")
         else:
-            result = analyze_message(message)
-            st.session_state.analysis = result
+            score, risk, found, recommendation = analyze_message(message)
 
             st.session_state.history.append({
-                "score": result["score"],
-                "level": result["level"],
-                "date": result["date"],
-                "warnings": len(result["found"])
+                "time": datetime.now().strftime("%d-%m-%Y %H:%M"),
+                "message": message,
+                "risk": risk,
+                "score": score,
+                "warnings": [item[0] for item in found]
             })
 
-    result = st.session_state.analysis
+            st.markdown("---")
+            st.markdown("<div class='section-heading'>Analysis Result</div>",
+                        unsafe_allow_html=True)
 
-    if result:
-        st.divider()
-        st.subheader("📊 " + tr["results"])
+            a, b = st.columns(2)
 
-        c1, c2, c3 = st.columns(3)
+            with a:
+                st.metric("Risk Score", f"{score}/100")
 
-        c1.metric(tr["score"], f"{result['score']}/100")
-        c2.metric(tr["level"], result["level"])
-        c3.metric(tr["warnings"], len(result["found"]))
+            with b:
+                st.markdown(
+                    f"<div class='glass-card'>"
+                    f"<div class='small-muted'>Risk Classification</div>"
+                    f"<div class='{risk_color(risk)}' "
+                    f"style='font-size:25px;margin-top:10px;'>{risk}</div>"
+                    f"</div>",
+                    unsafe_allow_html=True
+                )
 
-        st.markdown("### Risk Assessment")
-        st.progress(result["score"] / 100)
+            st.progress(score / 100)
 
-        if result["level"] == "HIGH RISK":
-            st.error("🔴 HIGH RISK DETECTED")
-        elif result["level"] == "MEDIUM RISK":
-            st.warning("🟠 MEDIUM RISK DETECTED")
-        else:
-            st.success("🟢 LOW RISK DETECTED")
+            if found:
+                st.markdown("### ⚠️ Warning Signs Detected")
 
-        st.write(result["explanation"])
+                for phrase, weight in found:
+                    st.warning(
+                        f"**{phrase.title()}** — Risk weight: {weight}"
+                    )
+            else:
+                st.success("No listed warning keywords were detected.")
 
-        st.markdown("### 🔍 Detected Warning Signs")
+            st.markdown("### 💡 Recommendation")
+            st.info(recommendation)
 
-        if result["found"]:
-            for phrase, details in result["found"].items():
-                with st.container(border=True):
-                    st.markdown("⚠️ **" + details["description"] + "**")
-                    st.write("Matched phrase:", phrase)
-                    st.caption("Risk Weight: " + str(details["weight"]) + " points")
-        else:
-            st.info("No suspicious keywords from the current database were found.")
+            report = f"""
+SCAMSHIELD - MESSAGE ANALYSIS REPORT
+====================================
 
-        st.markdown("### 🛡️ Recommended Actions")
+Date: {datetime.now().strftime("%d-%m-%Y %H:%M")}
 
-        if result["score"] >= 50:
-            st.error("""
-            - Do not pay recruitment fees.
-            - Never share OTPs or passwords.
-            - Verify the employer independently.
-            - Avoid suspicious links and payment requests.
-            - Report suspected fraud.
-            """)
-        elif result["score"] >= 25:
-            st.warning("""
-            - Research the company before applying.
-            - Verify the official recruitment website.
-            - Check recruiter contact information.
-            - Avoid sharing sensitive financial details.
-            """)
-        else:
-            st.success("""
-            - Check the company's official website.
-            - Verify recruiter contact information.
-            - Review the offer letter carefully.
-            - Never share OTPs or passwords.
-            """)
+Message:
+{message}
 
-        report = f"""
-SCAMSHIELD 5.0 - ANALYSIS REPORT
-================================
+Risk Score: {score}/100
+Risk Classification: {risk}
 
-Date: {result['date']}
-Risk Score: {result['score']}/100
-Risk Level: {result['level']}
-Warning Signs: {len(result['found'])}
+Warning Signs:
+{', '.join([item[0] for item in found]) if found else 'No listed warning keywords detected.'}
 
-DETECTED WARNING SIGNS
-----------------------
+Recommendation:
+{recommendation}
+
+Note:
+This report is generated by a rule-based educational prototype.
+A low score does not prove that a message or job offer is genuine.
+Please independently verify every opportunity.
 """
 
-        for phrase, details in result["found"].items():
-            report += (
-                f"\n{details['description']} | "
-                f"Phrase: {phrase} | "
-                f"Weight: {details['weight']}"
+            st.download_button(
+                "⬇️ Download Analysis Report",
+                data=report,
+                file_name="ScamShield_Analysis_Report.txt",
+                mime="text/plain",
+                use_container_width=True
             )
 
-        if not result["found"]:
-            report += "\nNo listed warning signs detected."
 
-        report += f"""
+# =========================================================
+# WEBSITE SAFETY CHECKER
+# =========================================================
 
-RECOMMENDATION
---------------
-{result['explanation']}
+elif page == t["website"]:
 
-DISCLAIMER
-----------
-ScamShield uses rule-based keyword analysis.
-It cannot guarantee whether a job is genuine or fraudulent.
-Always verify employers independently.
-"""
-
-        st.download_button(
-            "📥 Download ScamShield Report",
-            report,
-            file_name="ScamShield_Report.txt",
-            mime="text/plain",
-            use_container_width=True
-        )
-
-# ==========================================
-# 13. WEBSITE SAFETY CHECKER
-# ==========================================
-
-elif page == "Website Safety Checker":
-
-    st.subheader("🔗 Website & Job Link Safety Checker")
-
-    st.write(
-        "Enter a recruitment website URL to check for "
-        "common suspicious URL patterns."
+    show_hero(
+        "🌐 Website Safety Checker",
+        "Inspect website addresses for common suspicious URL patterns."
     )
 
-    address = st.text_input(
-        "Paste Website URL",
-        placeholder="https://example.com/job-application"
+    st.markdown("<div class='section-heading'>Check a Website URL</div>",
+                unsafe_allow_html=True)
+
+    url = st.text_input(
+        "Enter website URL",
+        placeholder="https://example.com"
     )
 
-    if st.button("🔎 Check Website", type="primary", use_container_width=True):
-        if not address.strip():
-            st.warning("Please enter a website address.")
-            st.session_state.url_result = None
+    if st.button("🔍 Check Website", use_container_width=True):
+
+        if not url.strip():
+            st.warning("Please enter a website URL.")
         else:
-            st.session_state.url_result = check_url(address)
+            score, result, warnings = check_url(url)
 
-    result = st.session_state.url_result
+            st.session_state.url_history.append({
+                "time": datetime.now().strftime("%d-%m-%Y %H:%M"),
+                "url": url,
+                "risk": result,
+                "score": score
+            })
 
-    if result:
-        st.divider()
+            st.markdown("---")
+            st.markdown("### Website Analysis Result")
 
-        c1, c2 = st.columns(2)
-        c1.metric("URL Risk Score", str(result["score"]) + "/100")
-        c2.metric("Risk Level", result["status"])
+            col1, col2 = st.columns(2)
 
-        st.progress(result["score"] / 100)
+            with col1:
+                st.metric("Pattern Risk Score", f"{score}/100")
 
-        if result["status"] == "HIGH RISK":
-            st.error("High-risk URL patterns detected.")
-        elif result["status"] == "MEDIUM RISK":
-            st.warning("Some URL warning signs were detected.")
-        else:
-            st.success("No listed suspicious URL patterns detected.")
+            with col2:
+                st.markdown(
+                    f"<div class='glass-card'>"
+                    f"<div class='small-muted'>Pattern Classification</div>"
+                    f"<div class='{risk_color(result)}' "
+                    f"style='font-size:24px;margin-top:10px;'>{result}</div>"
+                    f"</div>",
+                    unsafe_allow_html=True
+                )
 
-        st.markdown("### Detected URL Warning Signs")
+            st.progress(score / 100)
 
-        for finding in result["findings"]:
-            st.write("⚠️ " + finding)
+            st.markdown("### ⚠️ Findings")
 
-        st.info(
-            "This is a basic URL-pattern screening tool. "
-            "It does not visit the website, check domain age, "
-            "or consult a live malware or fraud database. "
-            "A low score does not mean a website is safe."
-        )
+            for warning in warnings:
+                st.warning(warning)
 
-# ==========================================
-# 14. SCAM AWARENESS ASSISTANT
-# ==========================================
+            st.info(
+                "This tool only checks URL patterns. It does not open the "
+                "website, verify its owner, or check live malware and "
+                "fraud databases. A low score does not prove a website is safe."
+            )
 
-elif page == "Scam Awareness Assistant":
 
-    st.subheader("🤖 Scam Awareness Assistant")
+# =========================================================
+# SCAM AWARENESS ASSISTANT
+# =========================================================
 
-    st.write(
-        "Ask questions about fake jobs, internships, "
-        "suspicious links and online recruitment safety."
+elif page == t["assistant"]:
+
+    show_hero(
+        "🤖 Scam Awareness Assistant",
+        "Get simple guidance about common job, internship, and online recruitment scams."
     )
+
+    st.markdown("<div class='section-heading'>Ask a Safety Question</div>",
+                unsafe_allow_html=True)
 
     question = st.text_input(
-        "Ask your question",
-        placeholder="Example: Is it safe to pay an internship fee?"
+        "Your question",
+        placeholder="Example: Should I pay a registration fee?"
     )
 
-    if st.button("💬 Get Answer", type="primary", use_container_width=True):
-        if question.strip():
-            st.markdown("### 🛡️ ScamShield Answer")
-            st.info(chatbot_reply(question))
+    if st.button("Ask Assistant", use_container_width=True):
+
+        if not question.strip():
+            st.warning("Please enter a question.")
         else:
-            st.warning("Please enter your question.")
+            q = question.lower()
 
-    st.divider()
-    st.markdown("### Suggested Questions")
+            if any(word in q for word in ["fee", "pay", "money", "payment"]):
+                answer = (
+                    "Be cautious if a recruiter asks you to pay a registration, "
+                    "processing, training, or security fee. Verify the company "
+                    "using its official website and contact details before "
+                    "taking any action."
+                )
 
-    suggestions = [
-        "Should I pay an internship registration fee?",
-        "Is it safe to share my OTP?",
-        "How can I verify a job offer?",
-        "How do I report online job fraud?"
-    ]
+            elif any(word in q for word in ["otp", "password", "bank", "upi"]):
+                answer = (
+                    "Never share your OTP, password, UPI PIN, card details, "
+                    "or banking credentials with a recruiter. Genuine hiring "
+                    "processes should not require these secrets."
+                )
 
-    for question_text in suggestions:
-        st.write("• " + question_text)
+            elif any(word in q for word in ["whatsapp", "telegram", "chat"]):
+                answer = (
+                    "Be careful with recruitment conducted only through "
+                    "messaging apps. Verify the recruiter through the company's "
+                    "official careers page and official contact information."
+                )
+
+            elif any(word in q for word in ["offer", "selected", "job", "internship"]):
+                answer = (
+                    "Check the company's official website, recruiter email "
+                    "domain, job description, interview process, and contact "
+                    "details. Do not trust an offer only because it looks official."
+                )
+
+            elif any(word in q for word in ["link", "url", "website", "site"]):
+                answer = (
+                    "Check the spelling of the domain and avoid unknown links. "
+                    "Do not enter passwords or financial details on suspicious "
+                    "websites. HTTPS alone does not guarantee that a website is genuine."
+                )
+
+            else:
+                answer = (
+                    "Stay alert and verify the company independently. Never "
+                    "share confidential information or pay unexpected fees. "
+                    "If you suspect fraud, save the evidence and report it "
+                    "through the appropriate official channel."
+                )
+
+            st.markdown("### 💬 Assistant Response")
+            st.markdown(
+                f"<div class='glass-card'>{answer}</div>",
+                unsafe_allow_html=True
+            )
 
     st.caption(
-        "This assistant uses predefined safety guidance. "
-        "It is not a live AI chatbot."
+        "This is a predefined keyword-based awareness assistant, "
+        "not a live AI chatbot."
     )
 
-# ==========================================
-# 15. SAFETY TIPS
-# ==========================================
 
-elif page == "Safety Tips":
+# =========================================================
+# SAFETY TIPS
+# =========================================================
 
-    st.subheader("💡 Job Application Safety Tips")
+elif page == t["tips"]:
+
+    show_hero(
+        "🔐 Online Safety Tips",
+        "Simple habits to protect yourself while applying for jobs and internships."
+    )
 
     tips = [
         (
-            "💰 Never Pay for a Job",
-            "Be careful of registration fees, processing fees and joining fees."
+            "💳 Never Pay to Get a Job",
+            "Be cautious of registration fees, processing fees, security "
+            "deposits, and other unexpected payments."
         ),
         (
-            "🏢 Verify the Company",
-            "Check the company's official website and independently verified contact details."
+            "🔑 Protect Your OTP and Password",
+            "Never share OTPs, passwords, UPI PINs, or banking credentials."
         ),
         (
-            "🔐 Protect Personal Information",
-            "Never share OTPs, passwords, PINs or banking credentials."
+            "🌐 Verify the Official Website",
+            "Check the domain spelling and use the company's official careers page."
         ),
         (
-            "📄 Check the Offer Letter",
-            "Review the employer, job role, salary and employment conditions."
+            "📧 Check Recruiter Email Addresses",
+            "Look carefully at the sender's email domain and verify the recruiter."
         ),
         (
-            "⚠️ Avoid Unrealistic Promises",
-            "Guaranteed jobs and unusually high salaries without proper selection deserve scrutiny."
+            "📄 Read the Offer Carefully",
+            "Check the job description, company details, selection process, and terms."
         ),
         (
-            "🌐 Use Official Websites",
-            "Apply through trusted company career portals whenever possible."
+            "📱 Be Careful with Messaging Apps",
+            "Do not trust a job offer only because someone contacted you through WhatsApp or Telegram."
         ),
         (
-            "📧 Verify Recruiter Emails",
-            "Check whether the recruiter's email domain matches the official company domain."
+            "🧾 Keep Evidence",
+            "Save suspicious messages, emails, phone numbers, and payment requests."
         ),
         (
-            "🔗 Avoid Unknown Links",
-            "Do not enter personal or banking information on unverified websites."
+            "🚨 Report Suspected Cyber Fraud",
+            "In India, you can report cyber financial fraud through the official "
+            "cybercrime portal or helpline 1930."
         )
     ]
 
     for title, description in tips:
-        with st.container(border=True):
-            st.markdown("### " + title)
-            st.write(description)
+        st.markdown(f"""
+        <div class="glass-card">
+            <div style="font-size:17px;font-weight:700;">{title}</div>
+            <div class="small-muted" style="margin-top:8px;">
+                {description}
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
 
-# ==========================================
-# 16. ANALYSIS HISTORY
-# ==========================================
+    st.markdown("""
+    <div class="glass-card">
+        <div style="font-size:18px;font-weight:700;">
+            🛡️ Remember
+        </div>
+        <div class="small-muted" style="margin-top:8px;">
+            If an opportunity sounds too good to be true, pause and verify it
+            before sharing information or making payments.
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
 
-elif page == "Analysis History":
 
-    st.subheader("📜 Analysis History")
+# =========================================================
+# ANALYSIS HISTORY
+# =========================================================
 
-    history = st.session_state.history
+elif page == t["history"]:
 
-    if history:
-        st.write("Your analyzed messages during this session.")
+    show_hero(
+        "📚 Analysis History",
+        "Review the messages and website addresses checked during this session."
+    )
 
-        for index, item in enumerate(reversed(history), 1):
-            with st.container(border=True):
-                st.markdown(f"**Analysis {index}**")
-                st.write("Risk Level:", item["level"])
-                st.write("Risk Score:", str(item["score"]) + "/100")
-                st.write("Warning Signs:", item["warnings"])
-                st.caption(item["date"])
+    tab1, tab2 = st.tabs(["📩 Message History", "🌐 Website History"])
 
-        history_text = "SCAMSHIELD ANALYSIS HISTORY\n\n"
+    with tab1:
+        st.markdown("### Message Analysis Records")
 
-        for item in history:
-            history_text += (
-                f"Date: {item['date']}\n"
-                f"Risk: {item['level']}\n"
-                f"Score: {item['score']}/100\n"
-                f"Warnings: {item['warnings']}\n\n"
+        if st.session_state.history:
+
+            history_df = pd.DataFrame([
+                {
+                    "Date & Time": item["time"],
+                    "Message": item["message"],
+                    "Risk": item["risk"],
+                    "Score": item["score"]
+                }
+                for item in st.session_state.history[::-1]
+            ])
+
+            st.dataframe(
+                history_df,
+                use_container_width=True,
+                hide_index=True
             )
 
-        st.download_button(
-            "📥 Download Analysis History",
-            history_text,
-            file_name="ScamShield_History.txt",
-            mime="text/plain"
-        )
+            csv_data = history_df.to_csv(index=False).encode("utf-8")
 
-        if st.button("🗑️ Clear Analysis History"):
-            st.session_state.history = []
-            st.session_state.analysis = None
-            st.rerun()
+            st.download_button(
+                "⬇️ Download Message History",
+                data=csv_data,
+                file_name="ScamShield_Message_History.csv",
+                mime="text/csv"
+            )
 
-    else:
-        st.info("No analysis history available. Analyze a message first.")
+        else:
+            st.info("No message analysis records available in this session.")
+
+    with tab2:
+        st.markdown("### Website Analysis Records")
+
+        if st.session_state.url_history:
+
+            url_df = pd.DataFrame([
+                {
+                    "Date & Time": item["time"],
+                    "URL": item["url"],
+                    "Risk": item["risk"],
+                    "Score": item["score"]
+                }
+                for item in st.session_state.url_history[::-1]
+            ])
+
+            st.dataframe(
+                url_df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+            csv_data = url_df.to_csv(index=False).encode("utf-8")
+
+            st.download_button(
+                "⬇️ Download Website History",
+                data=csv_data,
+                file_name="ScamShield_Website_History.csv",
+                mime="text/csv"
+            )
+
+        else:
+            st.info("No website analysis records available in this session.")
 
     st.caption(
         "History is stored in the current Streamlit session. "
         "It is not a permanent database."
     )
 
-# ==========================================
-# 17. ABOUT SCAMSHIELD
-# ==========================================
 
-elif page == "About ScamShield":
+# =========================================================
+# ABOUT SCAMSHIELD
+# =========================================================
 
-    st.subheader("ℹ️ About ScamShield")
+elif page == t["about"]:
 
-    st.markdown("""
-    ### 🛡️ ScamShield 5.0
-
-    **Smart Job & Internship Safety Platform**
-
-    ScamShield is a student mini project designed to help
-    students and job seekers identify suspicious recruitment
-    messages and learn safer job application practices.
-
-    ### 🎯 Project Objectives
-
-    - Identify suspicious recruitment keywords.
-    - Detect common job and internship scam warning signs.
-    - Calculate a risk score.
-    - Screen common suspicious URL patterns.
-    - Provide recruitment safety guidance.
-    - Maintain session-based analysis history.
-
-    ### ⚙️ Technology Stack
-
-    | Technology | Purpose |
-    |---|---|
-    | Python | Programming Language |
-    | Streamlit | Web Application |
-    | Regular Expressions | Text Matching |
-    | URL Parsing | Website Pattern Screening |
-    | Session State | Temporary History |
-    | Rule-Based Analysis | Risk Assessment |
-
-    ### 🚀 Future Enhancements
-
-    - Machine Learning-based scam classification.
-    - Natural Language Processing.
-    - Live website reputation API integration.
-    - Verified company database.
-    - Permanent user accounts and analysis storage.
-    """)
-
-    st.info(
-        "ScamShield is an educational screening prototype. "
-        "It cannot guarantee that a job or website is genuine or fraudulent."
+    show_hero(
+        "ℹ️ About ScamShield",
+        "Smart Job & Internship Safety Platform"
     )
 
-# ==========================================
-# 18. FOOTER
-# ==========================================
+    st.markdown("""
+    <div class="glass-card">
+        <div style="font-size:21px;font-weight:800;">
+            🛡️ What is ScamShield?
+        </div>
+        <p class="small-muted" style="line-height:1.8;">
+            ScamShield is a student-focused safety platform designed to help
+            job seekers and students identify common warning signs in suspicious
+            job offers, internship messages, and website addresses.
+        </p>
+    </div>
 
-st.divider()
+    <div class="glass-card">
+        <div style="font-size:19px;font-weight:700;">
+            ✨ Key Features
+        </div>
+        <ul class="small-muted" style="line-height:2;">
+            <li>Job and internship message analysis</li>
+            <li>Suspicious website URL pattern checking</li>
+            <li>Scam awareness assistant</li>
+            <li>Online safety tips</li>
+            <li>Analysis history and downloadable reports</li>
+            <li>English, Hindi, and Telugu navigation options</li>
+            <li>Interactive dashboard and risk overview</li>
+        </ul>
+    </div>
+
+    <div class="glass-card">
+        <div style="font-size:19px;font-weight:700;">
+            ⚙️ Technology Used
+        </div>
+        <p class="small-muted" style="line-height:2;">
+            Python<br>
+            Streamlit<br>
+            Regular Expressions<br>
+            Pandas<br>
+            HTML and CSS
+        </p>
+    </div>
+
+    <div class="glass-card">
+        <div style="font-size:19px;font-weight:700;">
+            🎯 Project Objective
+        </div>
+        <p class="small-muted" style="line-height:1.8;">
+            To improve awareness of online recruitment scams and encourage
+            students to verify job and internship opportunities before
+            sharing personal information or making payments.
+        </p>
+    </div>
+
+    <div class="glass-card">
+        <div style="font-size:19px;font-weight:700;">
+            ⚠️ Important Disclaimer
+        </div>
+        <p class="small-muted" style="line-height:1.8;">
+            ScamShield is an educational prototype. Its message analyzer uses
+            predefined keywords and rules. Its website checker inspects URL
+            patterns only, and its awareness assistant uses predefined
+            responses. These tools do not guarantee that a message, company,
+            or website is genuine or fraudulent. Always verify independently.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+
+
+# =========================================================
+# FOOTER
+# =========================================================
+
+st.markdown("---")
 
 st.markdown("""
-<div class="footer">
-    🛡️ <b>ScamShield 5.0</b>
-    <br><br>
-    Smart Job & Internship Safety Platform
-    <br><br>
-    Building Safer Job Opportunities
-    <br>
-    <small>Educational prototype | Rule-based screening</small>
+<div style="text-align:center;color:#aebbe0;font-size:12px;padding:10px;">
+    🛡️ ScamShield 5.0 | Smart Job & Internship Safety Platform<br>
+    Stay Alert • Verify First • Stay Safe
 </div>
 """, unsafe_allow_html=True)
